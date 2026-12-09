@@ -8,7 +8,7 @@ export const ROLES: RoleConfig[] = [
     department: 'main',
     nav: [
       { id: 'requests', label: 'Requests', path: '/requests', icon: 'git-branch' },
-      { id: 'warehouse-shopping', label: 'Warehouse shopping', path: '/shopping', icon: 'shopping-cart' },
+      { id: 'warehouse-shopping', label: 'Shopping', path: '/shopping', icon: 'shopping-cart' },
       { id: 'active-orders-wh', label: 'Active orders', path: '/orders/active-warehouse', icon: 'layout-grid' },
       { id: 'order-history-shop', label: 'Order history (shop)', path: '/orders/history-shop', icon: 'history' },
       { id: 'main-warehouse', label: 'Main Warehouse', path: '/stock/main', icon: 'warehouse' },
@@ -20,11 +20,12 @@ export const ROLES: RoleConfig[] = [
     description: 'Oversight, shopping, recipes & analytics',
     nav: [
       { id: 'requests', label: 'Requests', path: '/requests', icon: 'git-branch' },
-      { id: 'manager-shopping', label: 'Manager shopping', path: '/shopping', icon: 'shopping-cart' },
+      { id: 'manager-shopping', label: 'Shopping', path: '/shopping', icon: 'shopping-cart' },
       { id: 'active-orders-shop', label: 'Active orders (shop)', path: '/orders/active-shop', icon: 'layout-grid' },
       { id: 'order-history-shop', label: 'Order history (shop)', path: '/orders/history-shop', icon: 'history' },
       { id: 'main-warehouse', label: 'Main Warehouse', path: '/stock/main', icon: 'warehouse' },
       { id: 'statistics', label: 'Statistics', path: '/statistics', icon: 'chart' },
+      { id: 'sales-history', label: 'Sales history', path: '/sales-history', icon: 'history' },
       { id: 'recipe', label: 'Recipe', path: '/recipes', icon: 'chef-hat' },
       { id: 'movements', label: 'Inventory movements', path: '/logs/general', icon: 'arrow-left-right' },
     ],
@@ -55,6 +56,7 @@ export const ROLES: RoleConfig[] = [
     department: 'kitchen',
     nav: [
       { id: 'sales', label: 'Kitchen Sales Input', path: '/sales/kitchen', icon: 'diamond' },
+      { id: 'sales-history', label: 'Kitchen Sales history', path: '/sales-history/kitchen', icon: 'history' },
       { id: 'food-grid', label: 'Food grid', path: '/catalog/kitchen', icon: 'layout-grid' },
       { id: 'cart', label: 'Cart', path: '/cart', icon: 'shopping-cart' },
       { id: 'active-orders', label: 'Active orders (from warehouse)', path: '/orders/from-warehouse', icon: 'layout-grid' },
@@ -69,6 +71,7 @@ export const ROLES: RoleConfig[] = [
     department: 'bar',
     nav: [
       { id: 'sales', label: 'Bar Sales Input', path: '/sales/bar', icon: 'diamond' },
+      { id: 'sales-history', label: 'Bar Sales history', path: '/sales-history/bar', icon: 'history' },
       { id: 'catalog', label: 'Grid catalogue Bar', path: '/catalog/bar', icon: 'layout-grid' },
       { id: 'cart', label: 'Cart', path: '/cart', icon: 'shopping-cart' },
       { id: 'active-orders', label: 'Active orders (from warehouse)', path: '/orders/from-warehouse', icon: 'layout-grid' },

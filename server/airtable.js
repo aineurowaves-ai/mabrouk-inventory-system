@@ -59,6 +59,9 @@ function flattenFields(fields) {
 export function mapRecord(record) {
   return {
     id: record.id,
+    // Native Airtable createdTime is always a full ISO datetime (unlike some
+    // createdTime *fields* configured to return date-only).
+    createdTime: record.createdTime || undefined,
     ...flattenFields(record.fields),
   };
 }
@@ -285,4 +288,54 @@ export async function findUserByEmail(email) {
     filterByFormula: `{Email}="${safe}"`,
   });
   return rows[0] || null;
+}
+
+/**
+ * Upload a binary attachment into an existing record field.
+ * `file` must be raw base64 (no data: prefix).
+ */
+export async function uploadAttachment(tableName, recordId, fieldName, {
+  filename,
+  contentType,
+  file,
+} = {}) {
+  assertWritable();
+  if (!recordId) throw new Error('recordId required');
+  if (!fieldName) throw new Error('fieldName required');
+  if (!filename || !contentType || !file) {
+    throw new Error('filename, contentType and file are required for upload');
+  }
+
+  const url =
+    `https://content.airtable.com/v0/${BASE_ID}/` +
+    `${encodeURIComponent(recordId)}/${encodeURIComponent(fieldName)}/uploadAttachment`;
+
+  for (let attempt = 0; attempt < 5; attempt++) {
+    const res = await fetch(url, {
+      method: 'POST',
+      headers: {
+        Authorization: `Bearer ${TOKEN}`,
+        'Content-Type': 'application/json',
+      },
+      body: JSON.stringify({
+        filename,
+        contentType,
+        file,
+      }),
+    });
+
+    if (res.status === 429) {
+      await sleep(1000 * (attempt + 1));
+      continue;
+    }
+
+    const data = await res.json().catch(() => ({}));
+    if (!res.ok) {
+      const msg = data?.error?.message || data?.error || `Airtable upload ${res.status}`;
+      throw new Error(String(msg));
+    }
+    return data;
+  }
+
+  throw new Error(`Airtable rate limit: failed to upload attachment to ${tableName}/${recordId}`);
 }

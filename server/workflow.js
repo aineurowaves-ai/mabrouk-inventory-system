@@ -1,7 +1,9 @@
 /**
  * Airtable mutations for Mabrouk UI.
- * When AIRTABLE_AUTOMATIONS=true: only Softr-style trigger fields —
- * Automations own logs / stock / BOM side-effects (no double work).
+ * When AIRTABLE_AUTOMATIONS=true: Softr-style trigger fields for Writeoff /
+ * Manual update / Sales / shop Received — Automations own those side-effects.
+ * WH Requests Accept/Move always apply Inventory + dept stock + logs in-app
+ * (Automations do not reliably cover that path; see applyWhIssueSideEffects).
  */
 import {
   TABLES,
@@ -11,6 +13,7 @@ import {
   listRecords,
   listAllRecords,
   getRecord,
+  uploadAttachment,
 } from './airtable.js';
 
 export function automationsOn() {
@@ -64,6 +67,236 @@ const ORDER_FROM_MW = {
   SHOPPED: 'Main WH shopped',
   DECLINED: 'Declined',
 };
+
+const DEPT_IDS = ['kitchen', 'bar', 'hotel', 'office', 'cafe', 'spa'];
+
+const MOVED_REASON = {
+  kitchen: 'Moved to Kitchen',
+  bar: 'Moved to Bar',
+  hotel: 'Moved to Hotel',
+  office: 'Moved to Office',
+  cafe: 'Moved to Cafe',
+  spa: 'Moved to Spa',
+};
+
+/** Qty field on department stock tables (Kitchen/Bar/…) — READ only (these are rollups). */
+const DEPT_QTY_FIELD = {
+  kitchen: 'Amount',
+  bar: 'Amount In Bar',
+  hotel: 'Amount',
+  office: 'Amount',
+  cafe: 'Amount',
+  spa: 'Amount',
+};
+
+/**
+ * Logs_* → dept stock row link field.
+ * Dept `Amount` is a rollup of Logs_*.Amount via this link — never write Amount directly.
+ */
+const DEPT_LOG_STOCK_LINK = {
+  kitchen: 'Kitchen ID',
+  bar: 'Bar ID',
+  hotel: 'Hotel ID',
+  office: 'Office ID',
+  cafe: 'Cafe ID',
+  spa: 'Spa ID',
+};
+
+/** singleSelect on Logs_* — inbound from main warehouse */
+const DEPT_LOG_FROM_WH = 'From main warehouse';
+
+function normalizeDeptKey(value) {
+  if (!value) return null;
+  const raw = String(value).trim().toLowerCase();
+  for (const dept of DEPT_IDS) {
+    if (raw === dept || raw.includes(dept)) return dept;
+  }
+  return null;
+}
+
+function departmentFromCartLine(line, fallback) {
+  const fromRole = normalizeDeptKey(line?.['Role (from User)']);
+  if (fromRole) return fromRole;
+  const fromWarehouseType = Array.isArray(line?.['Warehouse type (from Ingredient)'])
+    ? line['Warehouse type (from Ingredient)']
+    : line?.['Warehouse type (from Ingredient)']
+      ? [line['Warehouse type (from Ingredient)']]
+      : [];
+  for (const wt of fromWarehouseType) {
+    const hit = normalizeDeptKey(wt);
+    if (hit) return hit;
+  }
+  return normalizeDeptKey(fallback) || null;
+}
+
+function firstLinkedId(value) {
+  if (Array.isArray(value) && value.length) return String(value[0]);
+  if (typeof value === 'string' && value.startsWith('rec')) return value;
+  return null;
+}
+
+function readDeptQty(record, dept) {
+  const preferred = DEPT_QTY_FIELD[dept] || 'Amount';
+  const keys = [
+    preferred,
+    'Amount',
+    'Amount In Bar',
+    'Amount In Hotel',
+    'Amount In Office',
+    'Amount In Cafe',
+    'Amount In Spa',
+  ];
+  for (const key of keys) {
+    if (record?.[key] != null && record[key] !== '') return Number(record[key]) || 0;
+  }
+  return 0;
+}
+
+/**
+ * Reliable WH → dept fulfillment (Accept / Move).
+ *
+ * Airtable truth model (sandbox / Softr base):
+ * - All_goods.Inventory = ROLLUP of Logs_General "Amount change" (not writable)
+ * - Kitchen/Bar/….Amount = ROLLUP of Logs_*.Amount via "{Dept} ID" link (not writable)
+ * - So stock moves ONLY by creating log rows — never by PATCHing Amount/Inventory.
+ *
+ * We do NOT set "Get from main WH" (receive trigger; would double-count with Automations).
+ */
+async function applyWhIssueSideEffects(cartLines, { department: fallbackDept } = {}) {
+  if (!Array.isArray(cartLines) || !cartLines.length) return { shortfalls: [] };
+
+  /** Cache dept table scans: dept → records[] */
+  const stockCache = new Map();
+  const shortfalls = [];
+
+  async function loadDeptStock(dept) {
+    if (stockCache.has(dept)) return stockCache.get(dept);
+    const table = DEPT_STOCK_TABLE[dept];
+    if (!table) return [];
+    const rows = await listAllRecords(table, { maxRecords: 2000, pageDelayMs: 40 });
+    stockCache.set(dept, rows);
+    return rows;
+  }
+
+  /** Ensure a Kitchen/Bar/… row linked to All_goods exists; Amount comes from logs. */
+  async function ensureDeptStockRow(dept, goodsId) {
+    const stockRows = await loadDeptStock(dept);
+    let match = stockRows.find((s) => firstLinkedId(s.Name) === goodsId);
+    if (match) return match;
+    const [created] = await createRecords(DEPT_STOCK_TABLE[dept], [{ Name: [goodsId] }]);
+    stockRows.push(created);
+    return created;
+  }
+
+  for (const line of cartLines) {
+    const goodsId = firstLinkedId(line.Ingredient);
+    const qty = Number(line.Amount) || 0;
+    if (!goodsId || qty <= 0) continue;
+
+    const dept = departmentFromCartLine(line, fallbackDept || line._department);
+    if (!dept || !DEPT_STOCK_TABLE[dept]) {
+      console.warn(`[workflow] skip issue side-effects: no dept for cart ${line.id}`);
+      continue;
+    }
+
+    const reason = MOVED_REASON[dept] || 'Order';
+    const note = `WH → ${dept}: cart ${line.id}`;
+
+    // Read Main WH on-hand (rollup). Clamp outbound so Inventory never goes below 0.
+    let inv = 0;
+    try {
+      const goods = await getRecord(TABLES.All_goods, goodsId);
+      inv = Number(goods.Inventory) || 0;
+    } catch (err) {
+      console.warn(`[workflow] could not read Inventory for ${goodsId}:`, err?.message || err);
+    }
+    const whDebit = Math.min(qty, Math.max(0, inv));
+    if (whDebit < qty) {
+      shortfalls.push({ goodsId, dept, requested: qty, available: inv, cartId: line.id });
+      console.warn(
+        `[workflow] WH shortfall ${goodsId}: issue ${qty} but Inventory=${inv} — debiting ${whDebit}`,
+      );
+    }
+
+    // 1) Logs_General → drives All_goods.Inventory rollup
+    let generalLogId = null;
+    if (whDebit > 0) {
+      try {
+        const [generalLog] = await createRecords(TABLES.Logs_General, [
+          {
+            Name: [goodsId],
+            'Amount change': -whDebit,
+            Reason: reason,
+            Note: whDebit < qty ? `${note} (shortfall: had ${inv}, issued ${qty})` : note,
+          },
+        ]);
+        generalLogId = generalLog?.id || null;
+      } catch (err) {
+        console.warn('[workflow] Logs_General create failed:', err?.message || err);
+      }
+    } else {
+      // Still record the move attempt for audit when WH was empty
+      try {
+        const [generalLog] = await createRecords(TABLES.Logs_General, [
+          {
+            Name: [goodsId],
+            'Amount change': 0,
+            Reason: reason,
+            Note: `${note} (WH was ${inv}; no Inventory debit)`,
+          },
+        ]);
+        generalLogId = generalLog?.id || null;
+      } catch (err) {
+        console.warn('[workflow] Logs_General (zero debit) create failed:', err?.message || err);
+      }
+    }
+
+    // 2) Dept stock row + Logs_* inbound → drives dept Amount rollup
+    const logTable = DEPT_LOG_TABLE[dept];
+    const stockLinkField = DEPT_LOG_STOCK_LINK[dept];
+    if (!logTable || !stockLinkField) {
+      console.warn(`[workflow] no log table/link for dept ${dept}`);
+      continue;
+    }
+
+    try {
+      const stockRow = await ensureDeptStockRow(dept, goodsId);
+      const deptLogFields = {
+        [stockLinkField]: [stockRow.id],
+        Amount: qty,
+        Movement_type: DEPT_LOG_FROM_WH,
+        Note:
+          whDebit < qty
+            ? `From main WH (${qty}; WH shortfall had ${inv})`
+            : `From main WH (${qty})`,
+      };
+      if (generalLogId) deptLogFields.Log_General_Id = [generalLogId];
+
+      await createRecords(logTable, [deptLogFields]);
+    } catch (err) {
+      console.warn(`[workflow] ${logTable} create failed:`, err?.message || err);
+    }
+  }
+
+  return { shortfalls };
+}
+
+/** Load Cart rows and merge issued amounts / dept hints before side-effects. */
+async function loadCartLinesForIssue(cartIds, amounts, deptById, fallbackDept) {
+  const lines = [];
+  for (const id of cartIds) {
+    try {
+      const row = await getRecord(TABLES.Cart, id);
+      if (amounts.has(id)) row.Amount = amounts.get(id);
+      const deptHint = deptById.get(id) || fallbackDept;
+      if (deptHint) row._department = deptHint;
+      lines.push(row);
+    } catch (err) {
+      console.warn(`[workflow] could not load cart ${id}:`, err?.message || err);
+    }
+  }
+  return lines;
+}
 
 async function findUserByEmail(email) {
   if (!email) return null;
@@ -201,8 +434,78 @@ export async function aggregateCart({ cartIds }) {
   );
 }
 
-/** Accept all → Move to requester WH step */
-export async function acceptAll({ cartIds }) {
+/** Optional per-line Amount / department patches when accepting / moving. */
+function amountFieldsFromLineUpdates(lineUpdates) {
+  const map = new Map();
+  if (!Array.isArray(lineUpdates)) return map;
+  for (const row of lineUpdates) {
+    const id = row?.cartId || row?.orderId || row?.id;
+    if (!id || row.amount == null) continue;
+    const amount = Number(row.amount);
+    if (!Number.isFinite(amount) || amount < 0) continue;
+    map.set(id, amount);
+  }
+  return map;
+}
+
+function departmentFieldsFromLineUpdates(lineUpdates) {
+  const map = new Map();
+  if (!Array.isArray(lineUpdates)) return map;
+  for (const row of lineUpdates) {
+    const id = row?.cartId || row?.orderId || row?.id;
+    const dept = normalizeDeptKey(row?.department || row?.dept);
+    if (!id || !dept) continue;
+    map.set(id, dept);
+  }
+  return map;
+}
+
+/**
+ * Accept / Move to requester WH:
+ * 1) Cart → Move status (+ optional issued Amount)
+ * 2) App-side Inventory − / dept Amount + / Logs_General + Logs_* 
+ */
+async function acceptOrMoveCartLines({ cartIds, lineUpdates, department } = {}) {
+  if (!Array.isArray(cartIds) || !cartIds.length) throw new Error('cartIds required');
+  const amounts = amountFieldsFromLineUpdates(lineUpdates);
+  const deptById = departmentFieldsFromLineUpdates(lineUpdates);
+
+  // Load before patch so Ingredient / Role lookups are available for side-effects
+  const before = await loadCartLinesForIssue(cartIds, amounts, deptById, department);
+
+  const updated = await updateRecords(
+    TABLES.Cart,
+    cartIds.map((id) => ({
+      id,
+      fields: {
+        'Order from MW': ORDER_FROM_MW.MOVE,
+        'Move to requester WH': true,
+        ...(amounts.has(id) ? { Amount: amounts.get(id) } : {}),
+      },
+    })),
+  );
+
+  const byId = new Map(updated.map((r) => [r.id, r]));
+  const forEffects = before.map((row) => {
+    const patch = byId.get(row.id);
+    return {
+      ...row,
+      ...(patch || {}),
+      Amount: amounts.has(row.id)
+        ? amounts.get(row.id)
+        : Number(patch?.Amount ?? row.Amount) || 0,
+      Ingredient: row.Ingredient,
+      'Role (from User)': row['Role (from User)'],
+      _department: row._department,
+    };
+  });
+
+  await applyWhIssueSideEffects(forEffects, { department });
+  return updated;
+}
+
+/** Accept all → Move to requester WH step (optional issued Amount via lineUpdates). */
+export async function acceptAll({ cartIds, lineUpdates, department } = {}) {
   if (!Array.isArray(cartIds) || !cartIds.length) {
     const all = await listRecords(TABLES.Cart, { maxRecords: 200 });
     cartIds = all
@@ -210,30 +513,12 @@ export async function acceptAll({ cartIds }) {
       .map((r) => r.id);
   }
   if (!cartIds.length) return [];
-  return updateRecords(
-    TABLES.Cart,
-    cartIds.map((id) => ({
-      id,
-      fields: {
-        'Order from MW': ORDER_FROM_MW.MOVE,
-        'Move to requester WH': true,
-      },
-    })),
-  );
+  return acceptOrMoveCartLines({ cartIds, lineUpdates, department });
 }
 
-export async function moveToRequester({ cartIds }) {
+export async function moveToRequester({ cartIds, lineUpdates, department } = {}) {
   if (!Array.isArray(cartIds) || !cartIds.length) throw new Error('cartIds required');
-  return updateRecords(
-    TABLES.Cart,
-    cartIds.map((id) => ({
-      id,
-      fields: {
-        'Order from MW': ORDER_FROM_MW.MOVE,
-        'Move to requester WH': true,
-      },
-    })),
-  );
+  return acceptOrMoveCartLines({ cartIds, lineUpdates, department });
 }
 
 export async function declineCart({ cartId, amount }) {
@@ -260,10 +545,16 @@ export async function deleteCartLines({ cartIds }) {
   return deleteRecords(TABLES.Cart, cartIds);
 }
 
-/** Dept confirms receive from main WH */
-export async function receiveFromWh({ cartIds, department }) {
+/**
+ * Dept confirms receive from main WH.
+ * Stock + logs are applied on Accept/Move (see applyWhIssueSideEffects).
+ * Receive only closes the Cart line — do NOT set "Get from main WH" or write
+ * Inventory again (would double-count after Accept fulfillment).
+ */
+export async function receiveFromWh({ cartIds, department: _department }) {
+  void _department;
   if (!Array.isArray(cartIds) || !cartIds.length) throw new Error('cartIds required');
-  const updated = await updateRecords(
+  return updateRecords(
     TABLES.Cart,
     cartIds.map((id) => ({
       id,
@@ -273,74 +564,63 @@ export async function receiveFromWh({ cartIds, department }) {
       },
     })),
   );
-
-  // Softr trigger on dept stock: Get from main WH (Automations then update amount/logs)
-  const deptTable = DEPT_STOCK_TABLE[department];
-  if (deptTable) {
-    for (const line of updated) {
-      const ingredientIds = Array.isArray(line.Ingredient) ? line.Ingredient : [];
-      const qty = Number(line.Amount) || 0;
-      if (!ingredientIds.length || !qty) continue;
-      try {
-        const stock = await listAllRecords(deptTable, { maxRecords: 500 });
-        const match = stock.find((s) => {
-          const names = Array.isArray(s.Name) ? s.Name : [];
-          return names.includes(ingredientIds[0]);
-        });
-        if (match) {
-          const fields = { 'Get from main WH': qty };
-          // Some tables use Get from WH_main
-          try {
-            await updateRecords(deptTable, [{ id: match.id, fields }]);
-          } catch {
-            await updateRecords(deptTable, [
-              { id: match.id, fields: { 'Get from WH_main': qty } },
-            ]).catch(() => {});
-          }
-        }
-      } catch {
-        /* optional */
-      }
-    }
-  }
-
-  // Manual Logs_General only when Automations are OFF
-  if (!automationsOn()) {
-    try {
-      const deptLabel = department
-        ? department.charAt(0).toUpperCase() + department.slice(1)
-        : '';
-      const reasonMap = {
-        Bar: 'Moved to Bar',
-        Kitchen: 'Moved to Kitchen',
-        Hotel: 'Moved to Hotel',
-        Office: 'Moved to Office',
-        Cafe: 'Moved to Cafe',
-        Spa: 'Moved to Spa',
-      };
-      await createRecords(TABLES.Logs_General, [
-        {
-          'Amount change': updated.reduce((s, r) => s + (Number(r.Amount) || 0), 0),
-          Reason: reasonMap[deptLabel] || 'Order',
-          Note: `Received from WH: ${cartIds.join(', ')}`,
-        },
-      ]);
-    } catch {
-      /* optional */
-    }
-  }
-
-  return updated;
 }
 
-export async function setOrderStatus({ orderId, status, amount, price }) {
-  if (!orderId) throw new Error('orderId required');
+/**
+ * Update Order status and/or Amount.
+ * Prefer `lineUpdates` when closing a multi-line shop batch with per-line received qty —
+ * Amount is written in the same patch as Status so Automations stock from received qty.
+ * @param {object} opts
+ * @param {string} [opts.orderId]
+ * @param {string[]} [opts.orderIds]
+ * @param {string} [opts.status]
+ * @param {number} [opts.amount] — single Amount for all ids (legacy)
+ * @param {number} [opts.price]
+ * @param {Array<{ orderId: string, amount?: number, status?: string, price?: number }>} [opts.lineUpdates]
+ */
+export async function setOrderStatus({
+  orderId,
+  orderIds,
+  status,
+  amount,
+  price,
+  lineUpdates,
+}) {
+  if (Array.isArray(lineUpdates) && lineUpdates.length) {
+    const records = lineUpdates
+      .map((u) => {
+        const id = u?.orderId || u?.id;
+        if (!id) return null;
+        const fields = {};
+        const lineStatus = u.status || status;
+        if (lineStatus) fields.Status = lineStatus;
+        if (u.amount != null) fields.Amount = Number(u.amount);
+        else if (amount != null) fields.Amount = Number(amount);
+        if (u.price != null) fields.Price = Number(u.price);
+        else if (price != null) fields.Price = Number(price);
+        return { id, fields };
+      })
+      .filter(Boolean);
+    if (!records.length) throw new Error('orderId required');
+    const updated = await updateRecords(TABLES.Order, records);
+    return updated.length === 1 ? updated[0] : updated;
+  }
+
+  const rawIds = [
+    ...(Array.isArray(orderIds) ? orderIds : []),
+    ...(Array.isArray(orderId) ? orderId : orderId ? [orderId] : []),
+  ].filter((id) => typeof id === 'string' && id);
+  const ids = [...new Set(rawIds)];
+  if (!ids.length) throw new Error('orderId required');
   const fields = {};
   if (status) fields.Status = status;
   if (amount != null) fields.Amount = Number(amount);
   if (price != null) fields.Price = Number(price);
-  const [updated] = await updateRecords(TABLES.Order, [{ id: orderId, fields }]);
-  return updated;
+  const updated = await updateRecords(
+    TABLES.Order,
+    ids.map((id) => ({ id, fields })),
+  );
+  return updated.length === 1 ? updated[0] : updated;
 }
 
 export async function receiveAllOrders({ orderIds, email, role }) {
@@ -348,7 +628,12 @@ export async function receiveAllOrders({ orderIds, email, role }) {
   if (!Array.isArray(ids) || !ids.length) {
     const all = await listRecords(TABLES.Order, { maxRecords: 200 });
     ids = all
-      .filter((o) => o.Status !== 'Received' && o.Status !== 'Not delivered')
+      .filter(
+        (o) =>
+          o.Status !== 'Received' &&
+          o.Status !== 'Not delivered' &&
+          o.Status !== 'Deleted',
+      )
       .filter((o) => {
         if (!email) return true;
         const em = email.toLowerCase();
@@ -371,9 +656,7 @@ export async function receiveAllOrders({ orderIds, email, role }) {
   );
 }
 
-export async function createShopOrder({ goodsId, amount, email, role, price, name }) {
-  if (!goodsId) throw new Error('goodsId required');
-  const user = await findUserByEmail(email);
+function buildShopOrderFields({ goodsId, amount, email, price, name, userId }) {
   const fields = {
     Product: [goodsId],
     Amount: Number(amount) || 1,
@@ -386,7 +669,21 @@ export async function createShopOrder({ goodsId, amount, email, role, price, nam
   };
   if (name) fields.Name = name;
   if (price != null) fields.Price = Number(price);
-  if (user?.id) fields.User = [user.id];
+  if (userId) fields.User = [userId];
+  return fields;
+}
+
+export async function createShopOrder({ goodsId, amount, email, role, price, name }) {
+  if (!goodsId) throw new Error('goodsId required');
+  const user = await findUserByEmail(email);
+  const fields = buildShopOrderFields({
+    goodsId,
+    amount,
+    email,
+    price,
+    name,
+    userId: user?.id,
+  });
 
   // Manager/WH shopping also sets Add to cart? via manager field
   if (role === 'manager' || role === 'warehouse') {
@@ -407,6 +704,42 @@ export async function createShopOrder({ goodsId, amount, email, role, price, nam
 
   const [created] = await createRecords(TABLES.Order, [fields]);
   return created;
+}
+
+/** Create all cart lines in one Airtable batch so they share nearly identical created times. */
+export async function createShopOrders({ lines, email, role }) {
+  if (!Array.isArray(lines) || !lines.length) throw new Error('lines required');
+  const user = await findUserByEmail(email);
+  const records = lines.map((line) => {
+    if (!line?.goodsId) throw new Error('goodsId required');
+    return buildShopOrderFields({
+      goodsId: line.goodsId,
+      amount: line.amount,
+      email,
+      price: line.price,
+      name: line.name,
+      userId: user?.id,
+    });
+  });
+
+  if (role === 'manager' || role === 'warehouse') {
+    try {
+      await updateRecords(
+        TABLES.All_goods,
+        lines.map((line) => ({
+          id: line.goodsId,
+          fields: {
+            'Add to cart (manager)': Number(line.amount) || 1,
+            ...(user?.id ? { User: [user.id] } : {}),
+          },
+        })),
+      );
+    } catch {
+      /* optional */
+    }
+  }
+
+  return createRecords(TABLES.Order, records);
 }
 
 export async function writeoff({ department, recordId, amount, note, goodsId }) {
@@ -561,18 +894,161 @@ export async function hotelConsumption({ recordId, amount }) {
   return updated;
 }
 
-export async function createGoods(fields) {
-  const [created] = await createRecords(TABLES.All_goods, [fields]);
+export async function createGoods(fields = {}, image) {
+  const payload = { ...fields };
+  delete payload.Image;
+
+  if (payload.Name != null) payload.Name = String(payload.Name).trim();
+  if (payload.Unit != null) payload.Unit = String(payload.Unit).trim();
+  if (payload.Note != null) payload.Note = String(payload.Note);
+  if (payload['Product group'] != null) {
+    const group = String(payload['Product group']).trim();
+    if (group) payload['Product group'] = group;
+    else delete payload['Product group'];
+  }
+  if (payload.Price != null && payload.Price !== '') {
+    payload.Price = Number(payload.Price);
+  } else {
+    delete payload.Price;
+  }
+  if (payload['Max storage'] != null && payload['Max storage'] !== '') {
+    payload['Max storage'] = Number(payload['Max storage']);
+  } else {
+    delete payload['Max storage'];
+  }
+  if (payload['Warehouse type'] != null) {
+    const types = Array.isArray(payload['Warehouse type'])
+      ? payload['Warehouse type']
+      : String(payload['Warehouse type'])
+          .split(',')
+          .map((s) => s.trim())
+          .filter(Boolean);
+    payload['Warehouse type'] = types;
+  }
+
+  if (!payload.Name) throw new Error('Name required');
+  if (!payload.Unit) throw new Error('Unit required');
+  if (!payload['Warehouse type']?.length) throw new Error('Warehouse type required');
+  if (payload.Price == null || Number.isNaN(payload.Price)) throw new Error('Price required');
+  if (payload['Max storage'] == null || Number.isNaN(payload['Max storage'])) {
+    throw new Error('Max storage required');
+  }
+
+  const [created] = await createRecords(TABLES.All_goods, [payload]);
+
+  if (image?.file && image?.filename && image?.contentType) {
+    await uploadAttachment(TABLES.All_goods, created.id, 'Image', {
+      filename: image.filename,
+      contentType: image.contentType,
+      file: image.file,
+    });
+    return getRecord(TABLES.All_goods, created.id);
+  }
+
   return created;
 }
 
-export async function updateGoods({ goodsId, fields }) {
-  const [updated] = await updateRecords(TABLES.All_goods, [{ id: goodsId, fields }]);
-  return updated;
+export async function updateGoods({ goodsId, fields = {}, image } = {}) {
+  if (!goodsId) throw new Error('goodsId required');
+
+  const payload = { ...fields };
+  delete payload.Image;
+
+  if (payload.Name != null) payload.Name = String(payload.Name).trim();
+  if (payload.Unit != null) payload.Unit = String(payload.Unit).trim();
+  if (payload.Note != null) payload.Note = String(payload.Note);
+  if (Object.prototype.hasOwnProperty.call(payload, 'Product group')) {
+    const group = String(payload['Product group'] ?? '').trim();
+    payload['Product group'] = group || null;
+  }
+  if (payload.Price != null && payload.Price !== '') {
+    payload.Price = Number(payload.Price);
+  }
+  if (payload['Max storage'] != null && payload['Max storage'] !== '') {
+    payload['Max storage'] = Number(payload['Max storage']);
+  }
+  if (payload['Warehouse type'] != null) {
+    const types = Array.isArray(payload['Warehouse type'])
+      ? payload['Warehouse type']
+      : String(payload['Warehouse type'])
+          .split(',')
+          .map((s) => s.trim())
+          .filter(Boolean);
+    payload['Warehouse type'] = types;
+  }
+
+  if (payload.Name !== undefined && !payload.Name) throw new Error('Name required');
+  if (payload.Unit !== undefined && !payload.Unit) throw new Error('Unit required');
+  if (payload['Warehouse type'] !== undefined && !payload['Warehouse type']?.length) {
+    throw new Error('Warehouse type required');
+  }
+  if (payload.Price !== undefined && Number.isNaN(payload.Price)) throw new Error('Price required');
+  if (payload['Max storage'] !== undefined && Number.isNaN(payload['Max storage'])) {
+    throw new Error('Max storage required');
+  }
+
+  let updated = null;
+  if (Object.keys(payload).length) {
+    [updated] = await updateRecords(TABLES.All_goods, [{ id: goodsId, fields: payload }]);
+  }
+
+  if (image?.file && image?.filename && image?.contentType) {
+    await uploadAttachment(TABLES.All_goods, goodsId, 'Image', {
+      filename: image.filename,
+      contentType: image.contentType,
+      file: image.file,
+    });
+    return getRecord(TABLES.All_goods, goodsId);
+  }
+
+  return updated || getRecord(TABLES.All_goods, goodsId);
 }
 
 export async function deleteGoods({ goodsId }) {
   return deleteRecords(TABLES.All_goods, [goodsId]);
+}
+
+/** Create a Recipe record (sellable item or composition / sub-recipe shell). */
+export async function createRecipe(fields = {}, image) {
+  const payload = { ...fields };
+  delete payload.Image;
+
+  if (payload.Name != null) payload.Name = String(payload.Name).trim();
+  if (payload.Unit != null) payload.Unit = String(payload.Unit).trim();
+  if (payload['Recipe group'] != null) {
+    const group = String(payload['Recipe group']).trim();
+    if (group) payload['Recipe group'] = group;
+    else delete payload['Recipe group'];
+  }
+  if (payload['Single/Multiple'] != null) {
+    const kind = String(payload['Single/Multiple']).trim();
+    if (kind) payload['Single/Multiple'] = kind;
+    else delete payload['Single/Multiple'];
+  }
+  if (payload.Price != null && payload.Price !== '') {
+    payload.Price = Number(payload.Price);
+  } else {
+    delete payload.Price;
+  }
+
+  if (!payload.Name) throw new Error('Name required');
+  if (!payload.Unit) throw new Error('Unit required');
+  if (!payload['Recipe group']) throw new Error('Recipe group required');
+  if (!payload['Single/Multiple']) throw new Error('Single/Multiple required');
+  if (payload.Price == null || Number.isNaN(payload.Price)) throw new Error('Price required');
+
+  const [created] = await createRecords(TABLES.Recipe, [payload]);
+
+  if (image?.file && image?.filename && image?.contentType) {
+    await uploadAttachment(TABLES.Recipe, created.id, 'Image', {
+      filename: image.filename,
+      contentType: image.contentType,
+      file: image.file,
+    });
+    return getRecord(TABLES.Recipe, created.id);
+  }
+
+  return created;
 }
 
 /** Kitchen/Bar sales: create Sales history Status=Created */
@@ -602,12 +1078,17 @@ export async function deleteSalesDraft({ salesId }) {
 }
 
 /**
- * Submit sales drafts (Status=Created) → mark Submitted and create Cart consumption lines from BOM.
+ * Submit sales drafts (Status=Created) → mark Confirmed and create Cart consumption lines from BOM.
+ * Prefer explicit saleIds from the UI cart so Kitchen/Bar don't confirm each other's drafts.
  */
-export async function salesSubmit({ email, warehouseType }) {
+export async function salesSubmit({ email, warehouseType, saleIds }) {
   const all = await listRecords(TABLES.Sales_history, { maxRecords: 200 });
+  const idSet = Array.isArray(saleIds) && saleIds.length
+    ? new Set(saleIds.map(String))
+    : null;
   const drafts = all.filter((r) => {
     if (r.Status !== 'Created') return false;
+    if (idSet) return idSet.has(String(r.id));
     if (email) {
       const em = String(email).toLowerCase();
       const field = String(r['Email user'] || '').toLowerCase();
@@ -621,20 +1102,22 @@ export async function salesSubmit({ email, warehouseType }) {
     if (warehouseType) {
       const wt = r['Warehouse type'];
       const list = Array.isArray(wt) ? wt : wt ? [wt] : [];
-      // If recipe has warehouse types, prefer match; if none match any Created rows for this user, still allow
       if (list.length) {
-        const hit = list.some((x) =>
-          String(x).toLowerCase().includes(String(warehouseType).toLowerCase()),
-        );
-        if (!hit) {
-          // keep row — Softr Bar filter includes Kitchen too; don't drop user drafts
+        const want = String(warehouseType).toLowerCase();
+        const hit = list.some((x) => String(x).toLowerCase().includes(want));
+        // Bar may sell Kitchen recipes — allow Kitchen types when confirming Bar
+        if (!hit && want === 'bar') {
+          return list.some((x) => String(x).toLowerCase().includes('kitchen'));
         }
+        if (!hit) return false;
       }
     }
     return true;
   });
 
-  if (!drafts.length) return { updated: [], cartLines: [] };
+  if (!drafts.length) {
+    throw new Error('No draft sales to confirm');
+  }
 
   // Softr Submit → Status Confirmed (Automations / Make then consume BOM)
   const updated = await updateRecords(
@@ -682,19 +1165,239 @@ export async function salesSubmit({ email, warehouseType }) {
   return { updated, cartLines, automations: automationsOn() };
 }
 
-export async function getRecipeIngredients(recipeId) {
+/** Slim field set for BOM list reads (skip heavy lookups / formulas). */
+const RECIPE_INGREDIENT_FIELDS = [
+  'Recipe',
+  'Amount',
+  'Amount subreceipt',
+  'Product type',
+  'Ingredient',
+  'Subrecept',
+  'Unit',
+  'Unit (from Subrecept)',
+  'Id',
+  'RecordID (from Recipe)',
+];
+
+/**
+ * Fetch Recipe_Ingredients by record IDs in one (or few) filtered list calls.
+ * Avoids N+1 getRecord and avoids scanning the whole BOM table.
+ */
+async function listRecipeIngredientsByIds(ids) {
+  const unique = [...new Set((ids || []).map(String).filter(Boolean))];
+  if (!unique.length) return [];
+
+  const out = [];
+  const chunkSize = 40;
+  for (let i = 0; i < unique.length; i += chunkSize) {
+    const chunk = unique.slice(i, i + chunkSize);
+    const formula = `OR(${chunk.map((id) => `RECORD_ID()='${id}'`).join(',')})`;
+    const rows = await listAllRecords(TABLES.Recipe_Ingredients, {
+      maxRecords: chunk.length,
+      filterByFormula: formula,
+      fields: RECIPE_INGREDIENT_FIELDS,
+      pageDelayMs: 40,
+    });
+    out.push(...rows);
+  }
+
+  // Preserve linked-field order when possible
+  const byId = new Map(out.map((r) => [r.id, r]));
+  return unique.map((id) => byId.get(id)).filter(Boolean);
+}
+
+/**
+ * Load BOM lines for a recipe.
+ * Prefer linked Receip_Ingredients IDs from the parent Recipe (fast path).
+ * Fallback: filter by RecordID lookup — never scan the full table.
+ */
+export async function getRecipeIngredients(recipeId, linkedIds) {
   if (!recipeId) throw new Error('recipeId required');
+
+  const fromLinks = Array.isArray(linkedIds)
+    ? linkedIds.map(String).filter(Boolean)
+    : [];
+  if (fromLinks.length) {
+    return listRecipeIngredientsByIds(fromLinks);
+  }
+
+  try {
+    // RecordID (from Recipe) is a lookup of the linked recipe's record id — reliable vs FIND on {Recipe} names
+    const filtered = await listAllRecords(TABLES.Recipe_Ingredients, {
+      maxRecords: 200,
+      filterByFormula: `FIND('${recipeId}', ARRAYJOIN({RecordID (from Recipe)}))`,
+      fields: RECIPE_INGREDIENT_FIELDS,
+      pageDelayMs: 40,
+    });
+    if (filtered.length) return filtered;
+  } catch {
+    /* try alternate formula */
+  }
+
   try {
     const filtered = await listAllRecords(TABLES.Recipe_Ingredients, {
       maxRecords: 200,
       filterByFormula: `FIND('${recipeId}', ARRAYJOIN({Recipe}))`,
+      fields: RECIPE_INGREDIENT_FIELDS,
+      pageDelayMs: 40,
     });
-    if (filtered.length) return filtered;
+    return filtered;
   } catch {
-    /* fall through */
+    return [];
   }
-  const all = await listAllRecords(TABLES.Recipe_Ingredients, { maxRecords: 800 });
-  return all.filter((r) => Array.isArray(r.Recipe) && r.Recipe.includes(recipeId));
+}
+
+const PRODUCT_TYPE_INGREDIENT = 'Ingredient';
+const PRODUCT_TYPE_SUB = 'Sub recipe';
+
+function normalizeProductType(value) {
+  const raw = String(value || '').trim().toLowerCase();
+  if (raw === 'sub recipe' || raw === 'subrecept' || raw === 'sub-recipe') {
+    return PRODUCT_TYPE_SUB;
+  }
+  return PRODUCT_TYPE_INGREDIENT;
+}
+
+/** Create a Recipe_Ingredients BOM line (Ingredient or Sub recipe). */
+export async function createRecipeIngredient({
+  recipeId,
+  productType,
+  goodsId,
+  subRecipeId,
+  amount,
+} = {}) {
+  if (!recipeId) throw new Error('recipeId required');
+  const type = normalizeProductType(productType);
+  const amt = Number(amount);
+  if (!amt || Number.isNaN(amt) || amt <= 0) throw new Error('amount required');
+
+  const fields = {
+    Recipe: [recipeId],
+    'Product type': type,
+  };
+
+  if (type === PRODUCT_TYPE_SUB) {
+    if (!subRecipeId) throw new Error('subRecipeId required');
+    if (subRecipeId === recipeId) throw new Error('Cannot add a recipe as its own sub-recipe');
+    fields.Subrecept = [subRecipeId];
+    fields['Amount subreceipt'] = amt;
+  } else {
+    if (!goodsId) throw new Error('goodsId required');
+    fields.Ingredient = [goodsId];
+    fields.Amount = amt;
+  }
+
+  const [created] = await createRecords(TABLES.Recipe_Ingredients, [fields]);
+  return created;
+}
+
+/** Update amount and/or linked Ingredient / Subrecept on a BOM line. */
+export async function updateRecipeIngredient({
+  lineId,
+  productType,
+  goodsId,
+  subRecipeId,
+  amount,
+} = {}) {
+  if (!lineId) throw new Error('lineId required');
+
+  const existing = await getRecord(TABLES.Recipe_Ingredients, lineId);
+  const inferredType =
+    productType != null
+      ? normalizeProductType(productType)
+      : Array.isArray(existing.Subrecept) && existing.Subrecept.length
+        ? PRODUCT_TYPE_SUB
+        : normalizeProductType(existing['Product type']);
+
+  const fields = { 'Product type': inferredType };
+
+  if (amount != null && amount !== '') {
+    const amt = Number(amount);
+    if (!amt || Number.isNaN(amt) || amt <= 0) throw new Error('amount required');
+    if (inferredType === PRODUCT_TYPE_SUB) fields['Amount subreceipt'] = amt;
+    else fields.Amount = amt;
+  }
+
+  if (inferredType === PRODUCT_TYPE_SUB) {
+    if (subRecipeId) {
+      const parentIds = Array.isArray(existing.Recipe) ? existing.Recipe : [];
+      if (parentIds.includes(subRecipeId)) {
+        throw new Error('Cannot add a recipe as its own sub-recipe');
+      }
+      fields.Subrecept = [subRecipeId];
+    }
+    // Switching Ingredient → Sub recipe: clear goods link / amount
+    if (productType != null || subRecipeId) {
+      fields.Ingredient = null;
+      fields.Amount = null;
+    }
+  } else {
+    if (goodsId) fields.Ingredient = [goodsId];
+    if (productType != null || goodsId) {
+      fields.Subrecept = null;
+      fields['Amount subreceipt'] = null;
+    }
+  }
+
+  const [updated] = await updateRecords(TABLES.Recipe_Ingredients, [{ id: lineId, fields }]);
+  return updated;
+}
+
+export async function deleteRecipeIngredient({ lineId } = {}) {
+  if (!lineId) throw new Error('lineId required');
+  return deleteRecords(TABLES.Recipe_Ingredients, [lineId]);
+}
+
+/** Update Recipe header fields (name, price, unit, group, kind, image). */
+export async function updateRecipe({ recipeId, fields = {}, image } = {}) {
+  if (!recipeId) throw new Error('recipeId required');
+
+  const payload = { ...fields };
+  delete payload.Image;
+
+  if (payload.Name != null) payload.Name = String(payload.Name).trim();
+  if (payload.Unit != null) payload.Unit = String(payload.Unit).trim();
+  if (payload['Recipe group'] != null) {
+    const group = String(payload['Recipe group']).trim();
+    if (group) payload['Recipe group'] = group;
+    else delete payload['Recipe group'];
+  }
+  if (payload['Single/Multiple'] != null) {
+    const kind = String(payload['Single/Multiple']).trim();
+    if (kind) payload['Single/Multiple'] = kind;
+    else delete payload['Single/Multiple'];
+  }
+  if (payload.Price != null && payload.Price !== '') {
+    payload.Price = Number(payload.Price);
+  } else if (Object.prototype.hasOwnProperty.call(payload, 'Price')) {
+    delete payload.Price;
+  }
+
+  if (payload.Name !== undefined && !payload.Name) throw new Error('Name required');
+  if (payload.Unit !== undefined && !payload.Unit) throw new Error('Unit required');
+  if (payload['Recipe group'] !== undefined && !payload['Recipe group']) {
+    throw new Error('Recipe group required');
+  }
+  if (payload['Single/Multiple'] !== undefined && !payload['Single/Multiple']) {
+    throw new Error('Single/Multiple required');
+  }
+  if (payload.Price !== undefined && Number.isNaN(payload.Price)) throw new Error('Price required');
+
+  let updated = null;
+  if (Object.keys(payload).length) {
+    [updated] = await updateRecords(TABLES.Recipe, [{ id: recipeId, fields: payload }]);
+  }
+
+  if (image?.file && image?.filename && image?.contentType) {
+    await uploadAttachment(TABLES.Recipe, recipeId, 'Image', {
+      filename: image.filename,
+      contentType: image.contentType,
+      file: image.file,
+    });
+    return getRecord(TABLES.Recipe, recipeId);
+  }
+
+  return updated || getRecord(TABLES.Recipe, recipeId);
 }
 
 /** Aliases used by /api/workflow routes */
@@ -706,8 +1409,9 @@ export async function orderStatus(body) {
     const orders = await receiveAllOrders(body);
     return { orders, status: 'Received' };
   }
-  const order = await setOrderStatus(body);
-  return { orders: order ? [order] : [], status: body?.status };
+  const updated = await setOrderStatus(body);
+  const orders = Array.isArray(updated) ? updated : updated ? [updated] : [];
+  return { orders, status: body?.status };
 }
 export const consumption = hotelConsumption;
 

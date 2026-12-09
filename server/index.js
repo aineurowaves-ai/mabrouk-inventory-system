@@ -49,7 +49,7 @@ const RECIPE_FIELDS = [
 ];
 
 app.use(cors());
-app.use(express.json());
+app.use(express.json({ limit: '8mb' }));
 
 /** Block mutations when READ_ONLY or when pointed at Softr production. */
 app.use((req, res, next) => {
@@ -121,7 +121,14 @@ app.get('/api/logic-summary', (_req, res) => {
     baseId: BASE_ID,
     writesEnabled: !READ_ONLY && BASE_ID === SANDBOX_BASE_ID,
     note: 'Make.com webhooks are not used. Workflow engine: /api/workflow/*',
-    orderStatuses: ['New', 'To order', 'Ordered', 'Received', 'Not delivered'],
+    orderStatuses: [
+      'New',
+      'To order',
+      'Ordered',
+      'Received',
+      'Not delivered',
+      'Deleted',
+    ],
     cartOrderFromMw: Object.values(workflow.ORDER_FROM_MW),
     docs: 'docs/AIRTABLE_LOGIC.md',
   });
@@ -164,7 +171,12 @@ app.get(
   '/api/recipes/:id',
   asyncHandler(async (req, res) => {
     const recipe = await getRecord(TABLES.Recipe, req.params.id);
-    const ingredients = await workflow.getRecipeIngredients(req.params.id);
+    const linkedIds = Array.isArray(recipe?.Receip_Ingredients)
+      ? recipe.Receip_Ingredients
+      : [];
+    // Fast path: fetch only linked BOM rows by id (no full-table scan)
+    const ingredients = await workflow.getRecipeIngredients(req.params.id, linkedIds);
+    res.set('Cache-Control', 'private, max-age=10');
     res.json({ recipe, ingredients, count: ingredients.length });
   }),
 );
@@ -328,6 +340,7 @@ app.post('/api/workflow/receive', wf(workflow.receiveFromWh, 'carts'));
 app.post('/api/workflow/order-status', wf(workflow.orderStatus));
 app.post('/api/workflow/receive-all-orders', wf(workflow.receiveAllOrders, 'orders'));
 app.post('/api/workflow/create-shop-order', wf(workflow.createShopOrder, 'order'));
+app.post('/api/workflow/create-shop-orders', wf(workflow.createShopOrders, 'orders'));
 app.post('/api/workflow/writeoff', wf(workflow.writeoff, 'record'));
 app.post('/api/workflow/manual-update', wf(workflow.manualUpdate, 'goods'));
 app.post('/api/workflow/consumption', wf(workflow.consumption, 'stock'));
@@ -336,11 +349,39 @@ app.post('/api/workflow/add-sales-draft', wf(workflow.addSalesDraft, 'sale'));
 app.post('/api/workflow/update-sales-draft', wf(workflow.updateSalesDraft, 'sale'));
 app.post('/api/workflow/delete-sales-draft', wf(workflow.deleteSalesDraft, 'deleted'));
 app.post('/api/workflow/create-goods', asyncHandler(async (req, res) => {
-  const record = await workflow.createGoods(req.body?.fields || req.body);
+  const fields = req.body?.fields || req.body || {};
+  const image = req.body?.image;
+  const record = await workflow.createGoods(fields, image);
   res.json({ ok: true, record });
 }));
-app.post('/api/workflow/update-goods', wf(workflow.updateGoods, 'record'));
+app.post('/api/workflow/update-goods', asyncHandler(async (req, res) => {
+  const record = await workflow.updateGoods({
+    goodsId: req.body?.goodsId,
+    fields: req.body?.fields || {},
+    image: req.body?.image,
+  });
+  res.json({ ok: true, record });
+}));
 app.post('/api/workflow/delete-goods', wf(workflow.deleteGoods, 'deleted'));
+app.post('/api/workflow/create-recipe', asyncHandler(async (req, res) => {
+  const fields = req.body?.fields || req.body || {};
+  const image = req.body?.image;
+  const record = await workflow.createRecipe(fields, image);
+  cacheInvalidate('recipes:');
+  res.json({ ok: true, record });
+}));
+app.post('/api/workflow/update-recipe', asyncHandler(async (req, res) => {
+  const record = await workflow.updateRecipe({
+    recipeId: req.body?.recipeId,
+    fields: req.body?.fields || {},
+    image: req.body?.image,
+  });
+  cacheInvalidate('recipes:');
+  res.json({ ok: true, record });
+}));
+app.post('/api/workflow/create-recipe-ingredient', wf(workflow.createRecipeIngredient, 'record'));
+app.post('/api/workflow/update-recipe-ingredient', wf(workflow.updateRecipeIngredient, 'record'));
+app.post('/api/workflow/delete-recipe-ingredient', wf(workflow.deleteRecipeIngredient, 'deleted'));
 app.post('/api/workflow/update-cart-amount', wf(workflow.updateCartLine, 'cart'));
 app.post('/api/workflow/delete-cart', wf(workflow.deleteCartLines, 'deleted'));
 

@@ -1,12 +1,14 @@
 import { useMemo, useState } from 'react';
 import { useAuth } from '../context/AuthContext';
 import { useInventory } from '../context/InventoryContext';
+import { useLanguage } from '../context/LanguageContext';
 import { PageHeader, EmptyState } from '../components/PageHeader';
 import { formatDate } from '../components/StatusBadge';
 
 /** Softr cart-order-wh — receive lines moved to requester WH */
 export function FromWarehouseOrdersPage() {
   const { email, role } = useAuth();
+  const { t, lang } = useLanguage();
   const { receiveCartLines, receiveFromWh } = useInventory();
   const [flash, setFlash] = useState('');
   const [busy, setBusy] = useState(false);
@@ -18,9 +20,9 @@ export function FromWarehouseOrdersPage() {
     setFlash('');
     try {
       await receiveFromWh(ids, role?.department);
-      setFlash('Ordered successfully');
+      setFlash(t('common.orderedOk'));
     } catch (err) {
-      setFlash(err instanceof Error ? err.message : 'Receive failed');
+      setFlash(err instanceof Error ? err.message : t('common.receiveFailed'));
     } finally {
       setBusy(false);
     }
@@ -29,24 +31,24 @@ export function FromWarehouseOrdersPage() {
   return (
     <div className="page">
       <PageHeader
-        title="Active orders"
-        subtitle="Confirm receipt of stock moving from Main Warehouse"
+        title={t('page.activeOrders')}
+        subtitle={t('page.fromWhSub')}
       />
       {flash && <div className="flash success">{flash}</div>}
 
       {list.length === 0 ? (
-        <EmptyState message="No orders waiting for receipt." />
+        <EmptyState message={t('common.noReceipt')} />
       ) : (
         <div className="table-wrap">
           <table className="data-table">
             <thead>
               <tr>
-                <th>Ingredient</th>
-                <th>Amount</th>
-                <th>Unit</th>
-                <th>Max storage</th>
-                <th>User</th>
-                <th>Created</th>
+                <th>{t('common.ingredient')}</th>
+                <th>{t('common.amount')}</th>
+                <th>{t('common.unit')}</th>
+                <th>{t('common.maxStorage')}</th>
+                <th>{t('common.user')}</th>
+                <th>{t('common.created')}</th>
                 <th />
               </tr>
             </thead>
@@ -58,7 +60,7 @@ export function FromWarehouseOrdersPage() {
                   <td>{line.unit}</td>
                   <td>{line.maxStorage || '—'}</td>
                   <td>{line.emailUser || '—'}</td>
-                  <td>{line.createdAt ? formatDate(line.createdAt) : '—'}</td>
+                  <td>{line.createdAt ? formatDate(line.createdAt, lang) : '—'}</td>
                   <td>
                     <button
                       type="button"
@@ -66,7 +68,7 @@ export function FromWarehouseOrdersPage() {
                       disabled={busy}
                       onClick={() => void receive([line.id])}
                     >
-                      Received
+                      {t('common.received')}
                     </button>
                   </td>
                 </tr>

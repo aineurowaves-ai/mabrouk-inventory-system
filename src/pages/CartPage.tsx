@@ -2,12 +2,14 @@ import { useMemo, useState } from 'react';
 import { Trash2 } from 'lucide-react';
 import { useAuth } from '../context/AuthContext';
 import { useInventory } from '../context/InventoryContext';
+import { useLanguage } from '../context/LanguageContext';
 import { PageHeader, EmptyState } from '../components/PageHeader';
 import { formatDate } from '../components/StatusBadge';
 
 /** Softr Pre-Cart: Order from WH is empty */
 export function CartPage() {
   const { role, email } = useAuth();
+  const { t, lang } = useLanguage();
   const {
     preCartLines,
     updateCartAmount,
@@ -32,9 +34,9 @@ export function CartPage() {
         lines.map((l) => l.id),
         email || undefined,
       );
-      setMessage('Ordered from WH successfully');
+      setMessage(t('common.orderedWh'));
     } catch (err) {
-      setMessage(err instanceof Error ? err.message : 'Order failed');
+      setMessage(err instanceof Error ? err.message : t('common.orderFailed'));
     } finally {
       setBusy(false);
     }
@@ -44,9 +46,9 @@ export function CartPage() {
     setBusy(true);
     try {
       await orderFromWh([id], email || undefined);
-      setMessage('Ordered successfully');
+      setMessage(t('common.orderedOk'));
     } catch (err) {
-      setMessage(err instanceof Error ? err.message : 'Order failed');
+      setMessage(err instanceof Error ? err.message : t('common.orderFailed'));
     } finally {
       setBusy(false);
     }
@@ -55,8 +57,8 @@ export function CartPage() {
   return (
     <div className="page">
       <PageHeader
-        title="Cart"
-        subtitle="Pre-Cart — staging before Order from WH"
+        title={t('page.cartTitle')}
+        subtitle={t('page.cartSub')}
         actions={
           lines.length > 0 ? (
             <button
@@ -65,28 +67,28 @@ export function CartPage() {
               disabled={busy}
               onClick={() => void submitAll()}
             >
-              🛒 Order from WH
+              {t('common.orderFromWh')}
             </button>
           ) : undefined
         }
       />
 
       {message && <div className="flash success">{message}</div>}
-      {loadingAirtable && <p className="muted">Loading cart…</p>}
+      {loadingAirtable && <p className="muted">{t('common.loadingCart')}</p>}
 
       {lines.length === 0 ? (
-        <EmptyState message="Cart is empty. Add items from the catalogue." />
+        <EmptyState message={t('common.emptyCart')} />
       ) : (
         <div className="table-wrap">
           <table className="data-table">
             <thead>
               <tr>
-                <th>Ingredient</th>
-                <th>Amount</th>
-                <th>Unit</th>
-                <th>Max storage</th>
-                <th>User</th>
-                <th>Created</th>
+                <th>{t('common.ingredient')}</th>
+                <th>{t('common.amount')}</th>
+                <th>{t('common.unit')}</th>
+                <th>{t('common.maxStorage')}</th>
+                <th>{t('common.user')}</th>
+                <th>{t('common.created')}</th>
                 <th />
               </tr>
             </thead>
@@ -110,7 +112,7 @@ export function CartPage() {
                   <td>{line.unit}</td>
                   <td>{line.maxStorage || '—'}</td>
                   <td>{line.emailUser || '—'}</td>
-                  <td>{line.createdAt ? formatDate(line.createdAt) : '—'}</td>
+                  <td>{line.createdAt ? formatDate(line.createdAt, lang) : '—'}</td>
                   <td className="btn-row">
                     <button
                       type="button"
@@ -118,12 +120,12 @@ export function CartPage() {
                       disabled={busy}
                       onClick={() => void orderOne(line.id)}
                     >
-                      Order
+                      {t('common.order')}
                     </button>
                     <button
                       type="button"
                       className="icon-btn"
-                      aria-label="Delete"
+                      aria-label={t('common.delete')}
                       onClick={() => void deleteCartLines([line.id])}
                     >
                       <Trash2 size={16} />

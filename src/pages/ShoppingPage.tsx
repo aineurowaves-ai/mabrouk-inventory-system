@@ -1,73 +1,161 @@
 import { useMemo, useState } from 'react';
-import { Plus } from 'lucide-react';
+import { Plus, Trash2 } from 'lucide-react';
 import { useAuth } from '../context/AuthContext';
 import { useInventory } from '../context/InventoryContext';
+import { useLanguage } from '../context/LanguageContext';
 import { PageHeader, EmptyState } from '../components/PageHeader';
+
+type ShopTab = 'catalogue' | 'cart';
 
 export function ShoppingPage() {
   const { role, email } = useAuth();
-  const { inventory, createShopOrder, orders } = useInventory();
+  const { t } = useLanguage();
+  const {
+    inventory,
+    createShopOrders,
+    shopCart,
+    addToShopCart,
+    updateShopCartAmount,
+    removeFromShopCart,
+    clearShopCart,
+  } = useInventory();
+  const [tab, setTab] = useState<ShopTab>('catalogue');
+  const [search, setSearch] = useState('');
   const [amounts, setAmounts] = useState<Record<string, number>>({});
   const [message, setMessage] = useState('');
-  const [busy, setBusy] = useState<string | null>(null);
+  const [submitting, setSubmitting] = useState(false);
 
-  const title = role?.id === 'manager' ? 'Manager shopping' : 'Warehouse shopping';
+  const filtered = useMemo(() => {
+    const q = search.trim().toLowerCase();
+    const list = [...inventory].sort((a, b) => a.name.localeCompare(b.name));
+    if (!q) return list;
+    return list.filter(
+      (item) =>
+        item.name.toLowerCase().includes(q) ||
+        item.category?.toLowerCase().includes(q) ||
+        item.sku?.toLowerCase().includes(q),
+    );
+  }, [inventory, search]);
 
-  const recent = useMemo(
-    () => orders.filter((o) => o.status === 'To order' || o.status === 'New').slice(0, 20),
-    [orders],
-  );
+  const cartCount = shopCart.length;
+  const shortfallCount = shopCart.filter((line) => line.fromShortfall).length;
 
-  const add = async (goodsId: string, name: string, price?: number) => {
-    setBusy(goodsId);
+  const addToCart = (item: (typeof inventory)[number]) => {
+    const amount = amounts[item.id] || 1;
+    addToShopCart([
+      {
+        goodsId: item.id,
+        name: item.name,
+        unit: item.unit,
+        amount,
+        price: item.unitCost,
+      },
+    ]);
+    setMessage(t('common.addedCart', { name: item.name }));
+  };
+
+  const submitOrder = async () => {
+    if (!shopCart.length) return;
+    setSubmitting(true);
     setMessage('');
     try {
-      await createShopOrder({
-        goodsId,
-        amount: amounts[goodsId] || 1,
+      await createShopOrders({
+        lines: shopCart.map((line) => ({
+          goodsId: line.goodsId,
+          amount: line.amount,
+          price: line.price,
+          name: line.name,
+        })),
         email: email || undefined,
         role: role?.id,
-        price,
-        name,
       });
-      setMessage(`${name} added — Status: To order`);
+      clearShopCart();
+      setMessage(t('common.shopOrderSubmitted'));
+      setTab('catalogue');
     } catch (err) {
-      setMessage(err instanceof Error ? err.message : 'Failed');
+      setMessage(err instanceof Error ? err.message : t('common.orderFailed'));
     } finally {
-      setBusy(null);
+      setSubmitting(false);
     }
   };
 
   return (
     <div className="page">
       <PageHeader
-        title={title}
-        subtitle="External shopping — creates Order rows on Airtable (sandbox)"
+        title={t('nav.Shopping')}
+        subtitle={t('page.shoppingSub')}
+        actions={
+          <div className="sales-tabs shopping-tabs" role="tablist">
+            <button
+              type="button"
+              role="tab"
+              aria-selected={tab === 'catalogue'}
+              className={`sales-tab${tab === 'catalogue' ? ' active' : ''}`}
+              onClick={() => setTab('catalogue')}
+            >
+              {t('common.catalogue')}
+            </button>
+            <button
+              type="button"
+              role="tab"
+              aria-selected={tab === 'cart'}
+              className={`sales-tab${tab === 'cart' ? ' active' : ''}`}
+              onClick={() => setTab('cart')}
+            >
+              {t('nav.Cart')}
+              {cartCount > 0 && <span className="shopping-tab-badge">{cartCount}</span>}
+            </button>
+          </div>
+        }
       />
 
       {message && <div className="flash success">{message}</div>}
 
-      <div className="split-panels">
+      {tab === 'catalogue' ? (
         <section>
-          <h2 className="section-title">Catalogue</h2>
+          <div className="shopping-catalogue-controls">
+            <label className="field shopping-search">
+              <span>{t('common.search')}</span>
+              <input
+                value={search}
+                onChange={(e) => setSearch(e.target.value)}
+                placeholder={t('common.searchPh')}
+              />
+            </label>
+            <button
+              type="button"
+              className="btn btn-primary shopping-go-cart"
+              onClick={() => setTab('cart')}
+            >
+              {t('common.goToCart')}
+              {cartCount > 0 && (
+                <span className="shopping-tab-badge">{cartCount}</span>
+              )}
+            </button>
+          </div>
+
           {inventory.length === 0 ? (
-            <EmptyState message="No goods loaded." />
+            <EmptyState message={t('common.noGoods')} />
+          ) : filtered.length === 0 ? (
+            <EmptyState message={t('common.noSearchResults')} />
           ) : (
-            <div className="catalog-grid compact">
-              {inventory.map((item) => (
+            <div className="catalog-grid">
+              {filtered.map((item) => (
                 <article key={item.id} className="catalog-card">
                   <div className={`catalog-card-media${item.imageUrl ? '' : ' is-empty'}`}>
                     {item.imageUrl ? (
                       <img src={item.imageUrl} alt={item.name} loading="lazy" />
                     ) : (
-                      <span>No photo</span>
+                      <span>{t('common.noPhoto')}</span>
                     )}
                   </div>
                   <h3>{item.name}</h3>
                   <p className="muted">
-                    Current storage: {item.quantity} {item.unit}
+                    {t('common.currentStorage', { qty: item.quantity, unit: item.unit })}
                   </p>
-                  <p className="muted">Max storage: {item.maxStorage ?? '—'}</p>
+                  <p className="muted">
+                    {t('common.maxStorageLine', { value: item.maxStorage ?? '—' })}
+                  </p>
                   <div className="qty-row" style={{ marginBottom: 8 }}>
                     <input
                       className="qty-input"
@@ -81,41 +169,112 @@ export function ShoppingPage() {
                         }))
                       }
                     />
+                    <span className="muted">{item.unit}</span>
                   </div>
                   <button
                     type="button"
                     className="btn btn-secondary"
-                    disabled={busy === item.id}
-                    onClick={() => void add(item.id, item.name, item.unitCost)}
+                    onClick={() => addToCart(item)}
                   >
-                    <Plus size={16} /> To cart
+                    <Plus size={16} /> {t('common.toCart')}
                   </button>
                 </article>
               ))}
             </div>
           )}
         </section>
-
-        <section className="shopping-list-panel">
-          <h2 className="section-title">Open shop orders</h2>
-          {recent.length === 0 ? (
-            <EmptyState message="No open To order lines yet." />
+      ) : (
+        <section className="shopping-cart-panel">
+          {shopCart.length === 0 ? (
+            <EmptyState message={t('common.emptyShopCart')} />
           ) : (
-            <ul className="shopping-list">
-              {recent.map((o) => (
-                <li key={o.recordId}>
-                  <div>
-                    <strong>{o.lines[0]?.name}</strong>
-                    <div className="muted">
-                      × {o.lines[0]?.quantity} · {o.status}
-                    </div>
-                  </div>
-                </li>
-              ))}
-            </ul>
+            <>
+              {shortfallCount > 0 && (
+                <p className="shopping-shortfall-banner muted">
+                  {t('common.cartHasShortfalls', { n: shortfallCount })}
+                </p>
+              )}
+              <div className="btn-row shopping-cart-actions">
+                <button
+                  type="button"
+                  className="btn btn-secondary"
+                  disabled={submitting}
+                  onClick={() => setTab('catalogue')}
+                >
+                  {t('common.backToCatalogue')}
+                </button>
+                <button
+                  type="button"
+                  className="btn btn-primary"
+                  disabled={submitting}
+                  onClick={() => void submitOrder()}
+                >
+                  {submitting
+                    ? t('common.saving')
+                    : t('common.submitOrder', { n: cartCount })}
+                </button>
+              </div>
+
+              <div className="table-wrap">
+                <table className="data-table">
+                  <thead>
+                    <tr>
+                      <th>{t('common.item')}</th>
+                      <th>{t('common.amount')}</th>
+                      <th>{t('common.unit')}</th>
+                      <th />
+                    </tr>
+                  </thead>
+                  <tbody>
+                    {shopCart.map((line) => (
+                      <tr key={line.goodsId}>
+                        <td>
+                          <div className="shopping-cart-item-cell">
+                            <span>{line.name}</span>
+                            {line.fromShortfall && (
+                              <span className="shopping-shortfall-tag">
+                                {t('common.fromShortfall')}
+                              </span>
+                            )}
+                          </div>
+                        </td>
+                        <td>
+                          <input
+                            className="qty-input"
+                            type="number"
+                            min={0.01}
+                            step="any"
+                            value={line.amount}
+                            disabled={submitting}
+                            onChange={(e) =>
+                              updateShopCartAmount(
+                                line.goodsId,
+                                Number(e.target.value) || 1,
+                              )
+                            }
+                          />
+                        </td>
+                        <td>{line.unit}</td>
+                        <td>
+                          <button
+                            type="button"
+                            className="icon-btn"
+                            aria-label={t('common.delete')}
+                            disabled={submitting}
+                            onClick={() => removeFromShopCart(line.goodsId)}
+                          >
+                            <Trash2 size={16} />
+                          </button>
+                        </td>
+                      </tr>
+                    ))}
+                  </tbody>
+                </table>
+              </div>
+            </>
           )}
         </section>
-      </div>
+      )}
     </div>
   );
 }

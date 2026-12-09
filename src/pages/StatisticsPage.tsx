@@ -1,10 +1,13 @@
 import { useMemo } from 'react';
 import { isActiveShopStatus } from '../data/airtableMaps';
 import { useInventory } from '../context/InventoryContext';
+import { useLanguage } from '../context/LanguageContext';
 import { PageHeader } from '../components/PageHeader';
+import { formatMad } from '../utils/formatMoney';
 
 export function StatisticsPage() {
   const { inventory, orders, sales, recipes, cartRecords, airtableCounts } = useInventory();
+  const { t } = useLanguage();
 
   const stats = useMemo(() => {
     const lowStock = inventory.filter(
@@ -17,7 +20,7 @@ export function StatisticsPage() {
     const revenue = sales.reduce((s, x) => s + x.revenue, 0);
     const byGroup = new Map<string, number>();
     for (const r of recipes) {
-      const g = r.group || 'Other';
+      const g = r.group || t('common.other');
       byGroup.set(g, (byGroup.get(g) || 0) + 1);
     }
     const recipeGroups = [...byGroup.entries()]
@@ -29,53 +32,53 @@ export function StatisticsPage() {
         ? recipes.reduce((s, r) => s + (r.price || 0), 0) / recipes.length
         : 0;
     return { lowStock, openShop, openCart, revenue, recipeGroups, avgPrice };
-  }, [inventory, orders, sales, recipes, cartRecords]);
+  }, [inventory, orders, sales, recipes, cartRecords, t]);
 
   return (
     <div className="page">
       <PageHeader
-        title="Statistics"
-        subtitle="Recipe overview & operational snapshot (sandbox Airtable)"
+        title={t('page.statsTitle')}
+        subtitle={t('page.statsSub')}
       />
 
       <div className="stat-grid">
         <div className="stat-card">
-          <span>Total recipes</span>
+          <span>{t('page.totalRecipes')}</span>
           <strong>{airtableCounts.recipes || recipes.length}</strong>
         </div>
         <div className="stat-card">
-          <span>Average recipe price</span>
-          <strong>{stats.avgPrice.toFixed(2)}</strong>
+          <span>{t('page.avgPrice')}</span>
+          <strong>{formatMad(stats.avgPrice)}</strong>
         </div>
         <div className="stat-card">
-          <span>Goods SKUs</span>
+          <span>{t('page.goodsSkus')}</span>
           <strong>{airtableCounts.goods}</strong>
         </div>
         <div className="stat-card">
-          <span>Low stock SKUs</span>
+          <span>{t('page.lowSkus')}</span>
           <strong>{stats.lowStock}</strong>
         </div>
         <div className="stat-card">
-          <span>Open shop orders</span>
+          <span>{t('page.openShopOrders')}</span>
           <strong>{stats.openShop}</strong>
         </div>
         <div className="stat-card">
-          <span>Open cart requests</span>
+          <span>{t('page.openCart')}</span>
           <strong>{stats.openCart}</strong>
         </div>
         <div className="stat-card">
-          <span>Sales revenue (logged)</span>
-          <strong>{stats.revenue.toFixed(0)}</strong>
+          <span>{t('page.revenue')}</span>
+          <strong>{formatMad(stats.revenue)}</strong>
         </div>
       </div>
 
-      <h2 className="section-title">Recipe count by group</h2>
+      <h2 className="section-title">{t('page.recipeByGroup')}</h2>
       <div className="table-wrap">
         <table className="data-table">
           <thead>
             <tr>
-              <th>Recipe group</th>
-              <th>Count</th>
+              <th>{t('common.recipeGroup')}</th>
+              <th>{t('common.count')}</th>
             </tr>
           </thead>
           <tbody>

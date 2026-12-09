@@ -2,9 +2,10 @@ import { useMemo, useState } from 'react';
 import { Link } from 'react-router-dom';
 import { Plus, ShoppingCart } from 'lucide-react';
 import { useParams } from 'react-router-dom';
-import { DEPARTMENT_LABELS } from '../data/mockData';
 import { useAuth } from '../context/AuthContext';
 import { useInventory } from '../context/InventoryContext';
+import { useLanguage } from '../context/LanguageContext';
+import type { MessageKey } from '../i18n/translations';
 import { PageHeader, EmptyState } from '../components/PageHeader';
 import type { DepartmentId } from '../types';
 
@@ -12,9 +13,10 @@ export function CatalogPage() {
   const { dept } = useParams<{ dept: string }>();
   const { email, role } = useAuth();
   const { catalogForDept, addToCartRemote, loadingAirtable } = useInventory();
+  const { t } = useLanguage();
   const department = (dept ?? 'kitchen') as DepartmentId;
   const items = catalogForDept(department);
-  const label = DEPARTMENT_LABELS[department] ?? department;
+  const label = t(`dept.${department}` as MessageKey);
   const [busy, setBusy] = useState<string | null>(null);
   const [flash, setFlash] = useState('');
   const [amounts, setAmounts] = useState<Record<string, number>>({});
@@ -35,9 +37,9 @@ export function CatalogPage() {
         role: role?.id,
         department,
       });
-      setFlash(`${name} added to cart successfully`);
+      setFlash(t('common.addedCart', { name }));
     } catch (err) {
-      setFlash(err instanceof Error ? err.message : 'Failed to add');
+      setFlash(err instanceof Error ? err.message : t('common.failed'));
     } finally {
       setBusy(null);
     }
@@ -46,20 +48,20 @@ export function CatalogPage() {
   return (
     <div className="page">
       <PageHeader
-        title={department === 'kitchen' ? 'Food grid' : `Grid catalogue ${label}`}
-        subtitle="Order items from the main warehouse into your Pre-Cart"
+        title={department === 'kitchen' ? t('nav.Food grid') : t('page.catalogTitle', { dept: label })}
+        subtitle={t('page.catalogSub')}
         actions={
           <Link to="/cart" className="btn btn-primary">
-            <ShoppingCart size={16} /> To cart
+            <ShoppingCart size={16} /> {t('common.toCart')}
           </Link>
         }
       />
 
       {flash && <div className="flash success">{flash}</div>}
-      {loadingAirtable && <p className="muted">Loading catalogue…</p>}
+      {loadingAirtable && <p className="muted">{t('common.loadingCatalogue')}</p>}
 
       {sorted.length === 0 ? (
-        <EmptyState message="No results found. Please add a sold item." />
+        <EmptyState message={t('common.noResults')} />
       ) : (
         <div className="catalog-grid">
           {sorted.map((item) => (
@@ -68,13 +70,13 @@ export function CatalogPage() {
                 {item.imageUrl ? (
                   <img src={item.imageUrl} alt={item.name} loading="lazy" />
                 ) : (
-                  <span>No photo</span>
+                  <span>{t('common.noPhoto')}</span>
                 )}
                 <span className="chip catalog-card-tag">{item.category}</span>
               </div>
               <h3>{item.name}</h3>
               <p className="muted">
-                Available: {item.quantity} {item.unit}
+                {t('common.available', { qty: item.quantity, unit: item.unit })}
               </p>
               <div className="qty-row" style={{ marginBottom: 8 }}>
                 <input
@@ -97,7 +99,7 @@ export function CatalogPage() {
                 disabled={busy === item.id}
                 onClick={() => void add(item.id, item.name)}
               >
-                <Plus size={16} /> {busy === item.id ? 'Adding…' : 'To cart'}
+                <Plus size={16} /> {busy === item.id ? t('common.adding') : t('common.toCart')}
               </button>
             </article>
           ))}

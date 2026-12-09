@@ -1,14 +1,36 @@
 import { useMemo, useState } from 'react';
 import { Plus, Trash2 } from 'lucide-react';
-import { useParams } from 'react-router-dom';
+import { Link, useParams } from 'react-router-dom';
 import { useAuth } from '../context/AuthContext';
 import { useInventory } from '../context/InventoryContext';
+import { useLanguage } from '../context/LanguageContext';
+import type { MessageKey } from '../i18n/translations';
+import { FilterDropdown } from '../components/FilterDropdown';
 import { PageHeader, EmptyState } from '../components/PageHeader';
+import type { Recipe } from '../types';
 
-/** Bar (and generic) sales — same Sales history flow as Kitchen */
+type Tab = 'grid' | 'cart';
+
+function recipeMatchesDept(recipe: Recipe | undefined, dept: string): boolean {
+  if (!recipe) return true;
+  const types = (recipe.warehouseTypes || []).map((t) => t.toLowerCase());
+  if (!types.length) return true;
+  if (dept === 'bar') return types.includes('bar') || types.includes('kitchen');
+  return types.includes(String(dept).toLowerCase());
+}
+
+function warehouseLabel(dept: string): string {
+  if (dept === 'bar') return 'Bar';
+  if (dept === 'kitchen') return 'Kitchen';
+  return dept ? dept.charAt(0).toUpperCase() + dept.slice(1) : 'Kitchen';
+}
+
+/** Shared sales input for Kitchen, Bar, and any selling department. */
 export function SalesInputPage() {
-  const { dept } = useParams<{ dept: string }>();
+  const { dept: deptParam } = useParams<{ dept: string }>();
+  const dept = deptParam || 'kitchen';
   const { email } = useAuth();
+  const { t } = useLanguage();
   const {
     recipes,
     sales,
@@ -17,130 +39,274 @@ export function SalesInputPage() {
     deleteSalesDraft,
     salesSubmit,
   } = useInventory();
+  const [tab, setTab] = useState<Tab>('grid');
   const [amounts, setAmounts] = useState<Record<string, number>>({});
   const [flash, setFlash] = useState('');
+  const [flashOk, setFlashOk] = useState(true);
   const [busy, setBusy] = useState(false);
-  const warehouseType = dept === 'bar' ? 'Bar' : dept || 'Bar';
+  const [search, setSearch] = useState('');
+  const [categoryFilter, setCategoryFilter] = useState('');
+
+  const deptLabel = t(`dept.${dept}` as MessageKey);
+  const warehouseType = warehouseLabel(dept);
+  const recipeById = useMemo(() => new Map(recipes.map((r) => [r.id, r])), [recipes]);
+
+  const deptRecipes = useMemo(
+    () => recipes.filter((r) => recipeMatchesDept(r, dept)),
+    [recipes, dept],
+  );
+
+  const categoryOptions = useMemo(() => {
+    const set = new Set<string>();
+    for (const r of deptRecipes) {
+      const group = r.group?.trim();
+      if (group) set.add(group);
+    }
+    return [...set].sort((a, b) => a.localeCompare(b));
+  }, [deptRecipes]);
 
   const list = useMemo(() => {
-    return recipes
+    const q = search.trim().toLowerCase();
+    return deptRecipes
       .filter((r) => {
-        const types = (r.warehouseTypes || []).map((t) => t.toLowerCase());
-        if (!types.length) return true;
-        if (dept === 'bar') {
-          // Softr Bar filter: includes Bar AND Kitchen (AND) — show union for usability
-          return types.includes('bar') || types.includes('kitchen');
+        if (
+          categoryFilter &&
+          (r.group || '').trim().toLowerCase() !== categoryFilter.toLowerCase()
+        ) {
+          return false;
         }
-        return types.includes(String(dept).toLowerCase());
+        if (!q) return true;
+        return (
+          r.name.toLowerCase().includes(q) || (r.group || '').toLowerCase().includes(q)
+        );
       })
       .sort((a, b) => a.name.localeCompare(b.name));
-  }, [recipes, dept]);
+  }, [deptRecipes, search, categoryFilter]);
 
-  const drafts = useMemo(() => sales.filter((s) => s.status === 'Created'), [sales]);
+  const drafts = useMemo(
+    () =>
+      sales.filter((s) => {
+        if (s.status !== 'Created') return false;
+        if (!s.recipeId) return true;
+        return recipeMatchesDept(recipeById.get(s.recipeId), dept);
+      }),
+    [sales, recipeById, dept],
+  );
+
+  const add = async (recipeId: string, name: string) => {
+    setBusy(true);
+    setFlash('');
+    try {
+      await addSalesDraft(recipeId, amounts[recipeId] || 1, email || undefined);
+      setFlashOk(true);
+      setFlash(t('common.addedSales', { name }));
+      // Stay on product grid — user opens cart when ready
+    } catch (err) {
+      setFlashOk(false);
+      setFlash(err instanceof Error ? err.message : t('common.failed'));
+    } finally {
+      setBusy(false);
+    }
+  };
+
+  const submit = async () => {
+    if (!drafts.length) return;
+    setBusy(true);
+    setFlash('');
+    try {
+      await salesSubmit(
+        email || undefined,
+        warehouseType,
+        drafts.map((d) => d.id),
+      );
+      setFlashOk(true);
+      setFlash(t('common.salesSubmitted'));
+      setTab('grid');
+    } catch (err) {
+      setFlashOk(false);
+      setFlash(err instanceof Error ? err.message : t('common.failed'));
+    } finally {
+      setBusy(false);
+    }
+  };
 
   return (
     <div className="page">
       <PageHeader
-        title={`${warehouseType} Sales Input`}
-        subtitle="Select recipes → Submit consumption"
+        title={t('page.salesTitle', { dept: deptLabel })}
+        subtitle={t('page.salesSub')}
         actions={
-          <button
-            type="button"
-            className="btn btn-primary"
-            disabled={busy || !drafts.length}
-            onClick={() => {
-              setBusy(true);
-              void salesSubmit(email || undefined, warehouseType)
-                .then(() => setFlash('Submitted'))
-                .catch((err) => setFlash(err instanceof Error ? err.message : 'Failed'))
-                .finally(() => setBusy(false));
-            }}
-          >
-            Submit ({drafts.length})
-          </button>
+          <div className="sales-tabs shopping-tabs" role="tablist">
+            <button
+              type="button"
+              role="tab"
+              aria-selected={tab === 'grid'}
+              className={`sales-tab${tab === 'grid' ? ' active' : ''}`}
+              onClick={() => setTab('grid')}
+            >
+              {t('common.productGrid')}
+            </button>
+            <button
+              type="button"
+              role="tab"
+              aria-selected={tab === 'cart'}
+              className={`sales-tab${tab === 'cart' ? ' active' : ''}`}
+              onClick={() => setTab('cart')}
+            >
+              {t('nav.Cart')}
+              {drafts.length > 0 && (
+                <span className="shopping-tab-badge">{drafts.length}</span>
+              )}
+            </button>
+          </div>
         }
       />
 
-      {flash && <div className="flash success">{flash}</div>}
+      {flash && <div className={`flash${flashOk ? ' success' : ''}`}>{flash}</div>}
 
-      <div className="catalog-grid">
-        {list.map((r) => (
-          <article key={r.id} className="catalog-card">
-            {r.imageUrl && (
-              <div className="catalog-card-media">
-                <img src={r.imageUrl} alt={r.name} loading="lazy" />
-                {r.group && <span className="chip catalog-card-tag">{r.group}</span>}
-              </div>
-            )}
-            {!r.imageUrl && r.group && <span className="chip">{r.group}</span>}
-            <h3>{r.name}</h3>
-            <div className="qty-row" style={{ marginBottom: 8 }}>
-              <input
-                className="qty-input"
-                type="number"
-                min={1}
-                value={amounts[r.id] ?? 1}
-                onChange={(e) =>
-                  setAmounts((p) => ({ ...p, [r.id]: Number(e.target.value) || 1 }))
-                }
+      {tab === 'grid' ? (
+        <section>
+          <div className="shopping-catalogue-controls">
+            <div className="shopping-catalogue-filters">
+              <label className="field shopping-search">
+                <span>{t('common.search')}</span>
+                <input
+                  value={search}
+                  onChange={(e) => setSearch(e.target.value)}
+                  placeholder={t('common.searchPh')}
+                />
+              </label>
+              <FilterDropdown
+                label={t('common.category')}
+                options={categoryOptions}
+                value={categoryFilter}
+                onChange={setCategoryFilter}
+                allLabel={t('common.allCategories')}
               />
             </div>
             <button
               type="button"
-              className="btn btn-secondary"
-              disabled={busy}
-              onClick={() => {
-                setBusy(true);
-                void addSalesDraft(r.id, amounts[r.id] || 1, email || undefined)
-                  .then(() => setFlash(`${r.name} added to cart successfully`))
-                  .catch((err) => setFlash(err instanceof Error ? err.message : 'Failed'))
-                  .finally(() => setBusy(false));
-              }}
+              className="btn btn-primary shopping-go-cart"
+              onClick={() => setTab('cart')}
             >
-              <Plus size={16} /> To sales input
+              {t('common.goToCart')}
+              {drafts.length > 0 && (
+                <span className="shopping-tab-badge">{drafts.length}</span>
+              )}
             </button>
-          </article>
-        ))}
-      </div>
+          </div>
 
-      <h2 className="section-title">Draft sales</h2>
-      {drafts.length === 0 ? (
-        <EmptyState message="No draft sales." />
-      ) : (
-        <div className="table-wrap">
-          <table className="data-table">
-            <thead>
-              <tr>
-                <th>Recipe</th>
-                <th>Qty</th>
-                <th />
-              </tr>
-            </thead>
-            <tbody>
-              {drafts.map((s) => (
-                <tr key={s.id}>
-                  <td>{s.itemName}</td>
-                  <td>
+          {list.length === 0 ? (
+            <EmptyState message={t('common.noResults')} />
+          ) : (
+            <div className="catalog-grid">
+              {list.map((r) => (
+                <article key={r.id} className="catalog-card">
+                  <div className={`catalog-card-media${r.imageUrl ? '' : ' is-empty'}`}>
+                    {r.imageUrl ? (
+                      <img src={r.imageUrl} alt={r.name} loading="lazy" />
+                    ) : (
+                      <span>{t('common.noPhoto')}</span>
+                    )}
+                  </div>
+                  <h3>{r.name}</h3>
+                  {r.group && <span className="chip">{r.group}</span>}
+                  {r.yield && <p className="muted">{r.yield}</p>}
+                  <div className="qty-row" style={{ marginBottom: 8 }}>
                     <input
                       className="qty-input"
                       type="number"
-                      defaultValue={s.quantity}
-                      onBlur={(e) => {
-                        const v = Number(e.target.value);
-                        if (v && v !== s.quantity) void updateSalesDraft(s.id, v);
-                      }}
+                      min={1}
+                      value={amounts[r.id] ?? 1}
+                      onChange={(e) =>
+                        setAmounts((p) => ({ ...p, [r.id]: Number(e.target.value) || 1 }))
+                      }
                     />
-                  </td>
-                  <td>
-                    <button type="button" className="icon-btn" onClick={() => void deleteSalesDraft(s.id)}>
-                      <Trash2 size={16} />
-                    </button>
-                  </td>
-                </tr>
+                  </div>
+                  <button
+                    type="button"
+                    className="btn btn-secondary"
+                    disabled={busy}
+                    onClick={() => void add(r.id, r.name)}
+                  >
+                    <Plus size={16} /> {t('common.toSales')}
+                  </button>
+                </article>
               ))}
-            </tbody>
-          </table>
-        </div>
+            </div>
+          )}
+        </section>
+      ) : (
+        <section className="shopping-cart-panel">
+          <div className="btn-row shopping-cart-actions">
+            <button
+              type="button"
+              className="btn btn-secondary"
+              disabled={busy}
+              onClick={() => setTab('grid')}
+            >
+              {t('common.backToGrid')}
+            </button>
+            <button
+              type="button"
+              className="btn btn-primary"
+              disabled={busy || !drafts.length}
+              onClick={() => void submit()}
+            >
+              {t('common.confirmSale', { n: drafts.length })}
+            </button>
+            <Link className="btn btn-ghost" to={`/sales-history/${dept}`}>
+              {t('common.viewSalesHistory')}
+            </Link>
+          </div>
+
+          {drafts.length === 0 ? (
+            <EmptyState message={t('common.noDraftSales')} />
+          ) : (
+            <div className="table-wrap">
+              <table className="data-table">
+                <thead>
+                  <tr>
+                    <th>{t('common.recipe')}</th>
+                    <th>{t('common.qty')}</th>
+                    <th>{t('common.unit')}</th>
+                    <th>{t('common.status')}</th>
+                    <th />
+                  </tr>
+                </thead>
+                <tbody>
+                  {drafts.map((s) => (
+                    <tr key={s.id}>
+                      <td>{s.itemName}</td>
+                      <td>
+                        <input
+                          className="qty-input"
+                          type="number"
+                          defaultValue={s.quantity}
+                          onBlur={(e) => {
+                            const v = Number(e.target.value);
+                            if (v && v !== s.quantity) void updateSalesDraft(s.id, v);
+                          }}
+                        />
+                      </td>
+                      <td>{s.unit}</td>
+                      <td>{s.status}</td>
+                      <td>
+                        <button
+                          type="button"
+                          className="icon-btn"
+                          onClick={() => void deleteSalesDraft(s.id)}
+                        >
+                          <Trash2 size={16} />
+                        </button>
+                      </td>
+                    </tr>
+                  ))}
+                </tbody>
+              </table>
+            </div>
+          )}
+        </section>
       )}
     </div>
   );

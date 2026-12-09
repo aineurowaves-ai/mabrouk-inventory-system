@@ -8,6 +8,7 @@ export const ORDER_STATUSES = [
   'Ordered',
   'Received',
   'Not delivered',
+  'Deleted',
   'Delivered',
 ] as const;
 
@@ -74,6 +75,7 @@ export function mapOrderStatus(raw: string): string {
   if (lower === 'shopping' || lower === 'picking' || lower === 'in_transit') return 'Ordered';
   if (lower === 'completed' || lower === 'delivered') return 'Received';
   if (lower === 'cancelled') return 'Not delivered';
+  if (lower === 'deleted') return 'Deleted';
   return s;
 }
 
@@ -84,14 +86,23 @@ export function mapOrderStatusToLegacy(raw: string): string {
   if (s === 'To order') return 'approved';
   if (s === 'Ordered') return 'shopping';
   if (s === 'Received' || s === 'Delivered') return 'completed';
-  if (s === 'Not delivered') return 'cancelled';
+  if (s === 'Not delivered' || s === 'Deleted') return 'cancelled';
   return 'pending';
 }
 
+/** Closed / history statuses (no longer actionable on Active Orders). */
+export function isClosedShopStatus(status: string) {
+  return (
+    status === 'Received' ||
+    status === 'Not delivered' ||
+    status === 'Deleted'
+  );
+}
+
 export function isActiveShopStatus(status: string) {
-  return status !== 'Received' && status !== 'Not delivered';
+  return !isClosedShopStatus(status);
 }
 
 export function isHistoryShopStatus(status: string) {
-  return status === 'Received' || status === 'Not delivered';
+  return isClosedShopStatus(status);
 }

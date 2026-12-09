@@ -127,7 +127,15 @@ export function workflowOrderStatus(body: {
   orderId?: string;
   orderIds?: string[];
   status?: string;
-  receiveAll?: boolean;
+  amount?: number;
+  price?: number;
+  /** Per-line Amount (+ optional status) when confirming received quantities */
+  lineUpdates?: Array<{
+    orderId: string;
+    amount?: number;
+    status?: string;
+    price?: number;
+  }>;
 }) {
   return postJson<{ ok: boolean; orders?: AirtableRecord[]; status?: string }>(
     '/api/workflow/order-status',
@@ -140,6 +148,7 @@ export function workflowSalesSubmit(body: {
   quantity?: number;
   email?: string;
   warehouseType?: string;
+  saleIds?: string[];
   status?: string;
 }) {
   return postJson<{ ok: boolean; sale?: AirtableRecord; updated?: AirtableRecord[] }>(
@@ -155,19 +164,27 @@ export const workflow = {
     workflowOrderFromWh(body.cartIds, body.email),
   aggregate: (body: { cartIds?: string[] } = {}) =>
     postJson<{ ok: boolean; carts: AirtableRecord[] }>('/api/workflow/aggregate', body),
-  acceptAll: (body: { cartIds?: string[] } = {}) =>
-    postJson<{ ok: boolean; carts: AirtableRecord[] }>('/api/workflow/accept-all', body),
+  acceptAll: (
+    body: {
+      cartIds?: string[];
+      /** Persist issued Amount on Cart lines before/while accepting */
+      lineUpdates?: Array<{ cartId: string; amount: number; department?: string }>;
+      /** Destination department for WH → dept stock / logs */
+      department?: string;
+    } = {},
+  ) => postJson<{ ok: boolean; carts: AirtableRecord[] }>('/api/workflow/accept-all', body),
   decline: (body: { cartId: string; amount?: number }) =>
     postJson<{ ok: boolean; cart: AirtableRecord }>('/api/workflow/decline', body),
-  moveToRequester: (body: { cartIds: string[] }) =>
-    postJson<{ ok: boolean; carts: AirtableRecord[] }>('/api/workflow/move-to-requester', body),
+  moveToRequester: (body: {
+    cartIds: string[];
+    lineUpdates?: Array<{ cartId: string; amount: number; department?: string }>;
+    department?: string;
+  }) => postJson<{ ok: boolean; carts: AirtableRecord[] }>('/api/workflow/move-to-requester', body),
   receiveFromWh: (body: { cartIds: string[]; department?: string }) =>
     postJson<{ ok: boolean; carts: AirtableRecord[] }>('/api/workflow/receive-from-wh', body),
   updateCartAmount: workflowUpdateCartLine,
   deleteCart: (body: { cartIds: string[] }) => workflowDeleteCartLines(body.cartIds),
   orderStatus: workflowOrderStatus,
-  receiveAllOrders: (body: { orderIds?: string[]; email?: string; role?: string } = {}) =>
-    postJson<{ ok: boolean; orders: AirtableRecord[] }>('/api/workflow/receive-all-orders', body),
   createShopOrder: (body: {
     goodsId: string;
     amount: number;
@@ -176,6 +193,16 @@ export const workflow = {
     price?: number;
     name?: string;
   }) => postJson<{ ok: boolean; order: AirtableRecord }>('/api/workflow/create-shop-order', body),
+  createShopOrders: (body: {
+    lines: Array<{
+      goodsId: string;
+      amount: number;
+      price?: number;
+      name?: string;
+    }>;
+    email?: string;
+    role?: string;
+  }) => postJson<{ ok: boolean; orders: AirtableRecord[] }>('/api/workflow/create-shop-orders', body),
   writeoff: (body: Record<string, unknown>) =>
     postJson<{ ok: boolean; record?: AirtableRecord }>('/api/workflow/writeoff', body),
   manualUpdate: (body: { goodsId: string; amount: number; note?: string }) =>
@@ -189,12 +216,58 @@ export const workflow = {
   deleteSalesDraft: (body: { salesId: string }) =>
     postJson<{ ok: boolean }>('/api/workflow/delete-sales-draft', body),
   salesSubmit: workflowSalesSubmit,
-  createGoods: (fields: Record<string, unknown>) =>
-    postJson<{ ok: boolean; record: AirtableRecord }>('/api/workflow/create-goods', { fields }),
-  updateGoods: (body: { goodsId: string; fields: Record<string, unknown> }) =>
-    postJson<{ ok: boolean; record: AirtableRecord }>('/api/workflow/update-goods', body),
+  createGoods: (
+    fields: Record<string, unknown>,
+    image?: { filename: string; contentType: string; file: string },
+  ) =>
+    postJson<{ ok: boolean; record: AirtableRecord }>('/api/workflow/create-goods', {
+      fields,
+      image,
+    }),
+  updateGoods: (body: {
+    goodsId: string;
+    fields: Record<string, unknown>;
+    image?: { filename: string; contentType: string; file: string };
+  }) => postJson<{ ok: boolean; record: AirtableRecord }>('/api/workflow/update-goods', body),
   deleteGoods: (body: { goodsId: string }) =>
     postJson<{ ok: boolean }>('/api/workflow/delete-goods', body),
+  createRecipe: (
+    fields: Record<string, unknown>,
+    image?: { filename: string; contentType: string; file: string },
+  ) =>
+    postJson<{ ok: boolean; record: AirtableRecord }>('/api/workflow/create-recipe', {
+      fields,
+      image,
+    }),
+  updateRecipe: (body: {
+    recipeId: string;
+    fields: Record<string, unknown>;
+    image?: { filename: string; contentType: string; file: string };
+  }) => postJson<{ ok: boolean; record: AirtableRecord }>('/api/workflow/update-recipe', body),
+  createRecipeIngredient: (body: {
+    recipeId: string;
+    productType: 'Ingredient' | 'Sub recipe' | string;
+    goodsId?: string;
+    subRecipeId?: string;
+    amount: number;
+  }) =>
+    postJson<{ ok: boolean; record: AirtableRecord }>(
+      '/api/workflow/create-recipe-ingredient',
+      body,
+    ),
+  updateRecipeIngredient: (body: {
+    lineId: string;
+    productType?: 'Ingredient' | 'Sub recipe' | string;
+    goodsId?: string;
+    subRecipeId?: string;
+    amount?: number;
+  }) =>
+    postJson<{ ok: boolean; record: AirtableRecord }>(
+      '/api/workflow/update-recipe-ingredient',
+      body,
+    ),
+  deleteRecipeIngredient: (body: { lineId: string }) =>
+    postJson<{ ok: boolean; deleted?: unknown }>('/api/workflow/delete-recipe-ingredient', body),
 };
 
 export function firstValue(value: unknown): string {

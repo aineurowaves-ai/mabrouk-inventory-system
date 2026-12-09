@@ -1,4 +1,4 @@
-import { BrowserRouter, Navigate, Route, Routes, useParams } from 'react-router-dom';
+import { BrowserRouter, Navigate, Route, Routes } from 'react-router-dom';
 import { AuthProvider, useAuth } from './context/AuthContext';
 import { InventoryProvider } from './context/InventoryContext';
 import { AppLayout } from './components/AppLayout';
@@ -13,7 +13,7 @@ import { FromWarehouseOrdersPage } from './pages/FromWarehouseOrdersPage';
 import { LogsPage } from './pages/LogsPage';
 import { ShoppingPage } from './pages/ShoppingPage';
 import { SalesInputPage } from './pages/SalesInputPage';
-import { KitchenSalesInputPage } from './pages/KitchenSalesInputPage';
+import { SalesHistoryPage } from './pages/SalesHistoryPage';
 import { StatisticsPage } from './pages/StatisticsPage';
 import { RecipesPage } from './pages/RecipesPage';
 import { RecipeDetailsPage } from './pages/RecipeDetailsPage';
@@ -23,12 +23,6 @@ function LoginRoute() {
   const { role } = useAuth();
   if (role) return <Navigate to="/" replace />;
   return <LoginPage />;
-}
-
-function SalesRoute() {
-  const { dept } = useParams<{ dept: string }>();
-  if (dept === 'kitchen') return <KitchenSalesInputPage />;
-  return <SalesInputPage />;
 }
 
 export default function App() {
@@ -46,7 +40,9 @@ export default function App() {
               <Route path="/stock/:dept" element={<StockTablePage />} />
               <Route path="/catalog/:dept" element={<CatalogPage />} />
               <Route path="/logs/:dept" element={<LogsPage />} />
-              <Route path="/sales/:dept" element={<SalesRoute />} />
+              <Route path="/sales/:dept" element={<SalesInputPage />} />
+              <Route path="/sales-history" element={<SalesHistoryPage />} />
+              <Route path="/sales-history/:dept" element={<SalesHistoryPage />} />
               <Route path="/orders/from-warehouse" element={<FromWarehouseOrdersPage />} />
               <Route
                 path="/orders/active-internal"

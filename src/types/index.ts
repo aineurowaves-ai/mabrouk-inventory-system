@@ -28,6 +28,7 @@ export type OrderStatus =
   | 'Ordered'
   | 'Received'
   | 'Not delivered'
+  | 'Deleted'
   | 'Delivered'
   | string;
 
@@ -61,7 +62,15 @@ export interface InventoryItem {
   sku: string;
   category: string;
   unit: string;
+  /** On-hand qty for this item's warehouse (dept Amount or All_goods Inventory). */
   quantity: number;
+  /**
+   * Main Warehouse (All_goods) Inventory for the linked product.
+   * Set on department stock rows so UI can show dept vs main side-by-side.
+   */
+  mainWarehouseQuantity?: number;
+  /** Linked All_goods record id when this row comes from a dept stock table. */
+  goodsId?: string;
   minQuantity: number;
   warehouse: DepartmentId;
   unitCost?: number;
@@ -76,6 +85,17 @@ export interface OrderLine {
   name: string;
   quantity: number;
   unit: string;
+}
+
+/** Local Shopping tab cart (persisted; can include Active Orders shortfalls) */
+export interface ShopCartLine {
+  goodsId: string;
+  name: string;
+  unit: string;
+  amount: number;
+  price?: number;
+  /** True when qty (or part of it) came from an under-delivery on Active Orders */
+  fromShortfall?: boolean;
 }
 
 export interface Order {
@@ -162,6 +182,8 @@ export interface Recipe {
   price?: number;
   imageUrl?: string;
   warehouseTypes?: string[];
+  /** Airtable "Single/Multiple": Single = sellable without BOM; Recipe = composition (incl. sub-recipes). */
+  singleOrRecipe?: 'Single' | 'Recipe' | string;
   ingredients: { name: string; quantity: number; unit: string; id?: string }[];
 }
 
@@ -176,4 +198,5 @@ export interface SaleEntry {
   revenue: number;
   status?: string;
   recipeId?: string;
+  warehouseTypes?: string[];
 }

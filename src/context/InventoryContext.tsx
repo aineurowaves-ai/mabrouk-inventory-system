@@ -32,12 +32,80 @@ import type {
   Recipe,
   RoleId,
   SaleEntry,
+  ShopCartLine,
 } from '../types';
+import { pickAirtableTimestamp } from '../utils/dates';
+import { departmentFromRoleLabel } from '../utils/groupWhRequests';
+
+const SHOP_CART_STORAGE_KEY = 'mabrouk-shop-cart';
+
+function loadShopCart(): ShopCartLine[] {
+  try {
+    const raw = localStorage.getItem(SHOP_CART_STORAGE_KEY);
+    if (!raw) return [];
+    const parsed = JSON.parse(raw) as unknown;
+    if (!Array.isArray(parsed)) return [];
+    return parsed
+      .filter(
+        (line): line is ShopCartLine =>
+          Boolean(line) &&
+          typeof line === 'object' &&
+          typeof (line as ShopCartLine).goodsId === 'string' &&
+          typeof (line as ShopCartLine).name === 'string',
+      )
+      .map((line) => ({
+        goodsId: line.goodsId,
+        name: line.name,
+        unit: line.unit || 'pcs',
+        amount: Math.max(0, Number(line.amount) || 0),
+        price: line.price != null ? Number(line.price) : undefined,
+        fromShortfall: Boolean(line.fromShortfall),
+      }))
+      .filter((line) => line.amount > 0);
+  } catch {
+    return [];
+  }
+}
+
+function mergeShopCartLines(
+  prev: ShopCartLine[],
+  incoming: Array<Omit<ShopCartLine, 'fromShortfall'> & { fromShortfall?: boolean }>,
+): ShopCartLine[] {
+  const next = [...prev];
+  for (const line of incoming) {
+    const amount = Math.max(0, Number(line.amount) || 0);
+    if (amount <= 0 || !line.goodsId) continue;
+    const idx = next.findIndex((l) => l.goodsId === line.goodsId);
+    if (idx >= 0) {
+      const existing = next[idx];
+      next[idx] = {
+        ...existing,
+        amount: existing.amount + amount,
+        fromShortfall: Boolean(existing.fromShortfall || line.fromShortfall),
+        price: line.price ?? existing.price,
+        unit: line.unit || existing.unit,
+        name: line.name || existing.name,
+      };
+    } else {
+      next.push({
+        goodsId: line.goodsId,
+        name: line.name,
+        unit: line.unit || 'pcs',
+        amount,
+        price: line.price,
+        fromShortfall: Boolean(line.fromShortfall),
+      });
+    }
+  }
+  return next;
+}
 
 interface InventoryContextValue {
   inventory: InventoryItem[];
   orders: Order[];
   cartRecords: CartRecord[];
+  /** Shopping tab cart — shared with Active Orders shortfalls; persisted in localStorage */
+  shopCart: ShopCartLine[];
   logs: LogEntry[];
   recipes: Recipe[];
   sales: SaleEntry[];
@@ -55,7 +123,15 @@ interface InventoryContextValue {
   catalogForDept: (dept: DepartmentId | string) => InventoryItem[];
   preCartLines: (email?: string | null, roleId?: RoleId | null) => CartRecord[];
   requestLines: (roleId?: RoleId | null, email?: string | null) => CartRecord[];
+  /** Past WH requests (accepted / moved / received / declined) for Request history. */
+  requestHistoryLines: (roleId?: RoleId | null, email?: string | null) => CartRecord[];
   receiveCartLines: (email?: string | null) => CartRecord[];
+  addToShopCart: (
+    lines: Array<Omit<ShopCartLine, 'fromShortfall'> & { fromShortfall?: boolean }>,
+  ) => void;
+  updateShopCartAmount: (goodsId: string, amount: number) => void;
+  removeFromShopCart: (goodsId: string) => void;
+  clearShopCart: () => void;
   addToCartRemote: (opts: {
     goodsId: string;
     amount: number;
@@ -65,14 +141,52 @@ interface InventoryContextValue {
   }) => Promise<void>;
   orderFromWh: (cartIds: string[], email?: string) => Promise<void>;
   aggregateRequests: (cartIds?: string[]) => Promise<void>;
-  acceptAllRequests: (cartIds?: string[]) => Promise<void>;
+  acceptAllRequests: (
+    cartIds?: string[],
+    opts?: { lineUpdates?: Array<{ cartId: string; amount: number }> },
+  ) => Promise<void>;
   declineRequest: (cartId: string, amount?: number) => Promise<void>;
-  moveToRequester: (cartIds: string[]) => Promise<void>;
+  moveToRequester: (
+    cartIds: string[],
+    opts?: { lineUpdates?: Array<{ cartId: string; amount: number }> },
+  ) => Promise<void>;
+  /**
+   * Accept/move WH request lines, persist issued amounts, push shortfalls into
+   * the destination department Pre-Cart. Server decrements Main WH Inventory,
+   * increments dept stock, and writes Logs_General + Logs_*.
+   */
+  fulfillWhRequests: (opts: {
+    cartIds: string[];
+    lineUpdates?: Array<{ cartId: string; amount: number; department?: string }>;
+    /** Under-issued qty → that department's next Pre-Cart (any product). */
+    deptShortfalls?: Array<{
+      goodsId: string;
+      amount: number;
+      email?: string;
+      department?: string;
+      role?: string;
+    }>;
+    /** Destination department for the whole batch (fallback per line). */
+    department?: string;
+    mode?: 'accept' | 'move';
+  }) => Promise<void>;
   receiveFromWh: (cartIds: string[], department?: string) => Promise<void>;
   updateCartAmount: (cartId: string, amount: number) => Promise<void>;
   deleteCartLines: (cartIds: string[]) => Promise<void>;
-  setOrderStatus: (orderId: string, status: string, extra?: { amount?: number; price?: number }) => Promise<void>;
-  receiveAllOrders: (opts?: { orderIds?: string[]; email?: string; role?: string }) => Promise<void>;
+  setOrderStatus: (
+    orderId: string | string[],
+    status: string,
+    extra?: {
+      amount?: number;
+      price?: number;
+      lineUpdates?: Array<{
+        orderId: string;
+        amount?: number;
+        status?: string;
+        price?: number;
+      }>;
+    },
+  ) => Promise<void>;
   createShopOrder: (opts: {
     goodsId: string;
     amount: number;
@@ -80,6 +194,16 @@ interface InventoryContextValue {
     role?: string;
     price?: number;
     name?: string;
+  }) => Promise<void>;
+  createShopOrders: (opts: {
+    lines: Array<{
+      goodsId: string;
+      amount: number;
+      price?: number;
+      name?: string;
+    }>;
+    email?: string;
+    role?: string;
   }) => Promise<void>;
   writeoff: (opts: {
     department?: string;
@@ -90,13 +214,29 @@ interface InventoryContextValue {
   }) => Promise<void>;
   manualUpdate: (goodsId: string, amount: number, note?: string) => Promise<void>;
   hotelConsumption: (recordId: string, amount: number) => Promise<void>;
-  createGoods: (fields: Record<string, unknown>) => Promise<void>;
-  updateGoods: (goodsId: string, fields: Record<string, unknown>) => Promise<void>;
+  createGoods: (
+    fields: Record<string, unknown>,
+    image?: { filename: string; contentType: string; file: string },
+  ) => Promise<void>;
+  updateGoods: (
+    goodsId: string,
+    fields: Record<string, unknown>,
+    image?: { filename: string; contentType: string; file: string },
+  ) => Promise<void>;
   deleteGoods: (goodsId: string) => Promise<void>;
+  createRecipe: (
+    fields: Record<string, unknown>,
+    image?: { filename: string; contentType: string; file: string },
+  ) => Promise<void>;
+  updateRecipe: (
+    recipeId: string,
+    fields: Record<string, unknown>,
+    image?: { filename: string; contentType: string; file: string },
+  ) => Promise<void>;
   addSalesDraft: (recipeId: string, quantity: number, email?: string) => Promise<void>;
   updateSalesDraft: (salesId: string, quantity: number) => Promise<void>;
   deleteSalesDraft: (salesId: string) => Promise<void>;
-  salesSubmit: (email?: string, warehouseType?: string) => Promise<void>;
+  salesSubmit: (email?: string, warehouseType?: string, saleIds?: string[]) => Promise<void>;
 }
 
 const InventoryContext = createContext<InventoryContextValue | null>(null);
@@ -132,6 +272,7 @@ function mapRecipes(records: AirtableRecord[]): Recipe[] {
     yield: firstValue(r.Unit) || 'portion',
     group: firstValue(r['Recipe group']),
     price: asNumber(r.Price),
+    singleOrRecipe: firstValue(r['Single/Multiple']) || undefined,
     warehouseTypes: asStringArray(r['Warehouse type'] ?? r.Warehouse),
     imageUrl: (() => {
       const cover = r['Cover media'] ?? r.Image;
@@ -166,8 +307,17 @@ function mapAirtableOrders(records: AirtableRecord[]): Order[] {
       from: 'shop' as const,
       to: 'main' as DepartmentId,
       requestedBy: firstValue(r['Email user']) || 'airtable',
-      createdAt: firstValue(r['Date order created']) || new Date().toISOString(),
-      updatedAt: firstValue(r['Date uptated']) || new Date().toISOString(),
+      createdAt:
+        pickAirtableTimestamp(
+          firstValue(r['Date order created']),
+          firstValue(r.createdTime),
+        ) || new Date().toISOString(),
+      updatedAt:
+        pickAirtableTimestamp(
+          firstValue(r['Date uptated']),
+          firstValue(r['Date order created']),
+          firstValue(r.createdTime),
+        ) || new Date().toISOString(),
       price: asNumber(r.Price),
       sumTotal: asNumber(r['Sum total']),
       managerEmail: firstValue(r['Manager email']),
@@ -214,77 +364,211 @@ function mapCart(records: AirtableRecord[]): CartRecord[] {
       managerEmail: firstValue(r['Manager email']),
       stockControlEmail: firstValue(r['Stock control email']),
       available: asNumber(r['In main WH']),
-      createdAt: firstValue(r.Created),
+      createdAt: pickAirtableTimestamp(
+        firstValue(r.Created),
+        firstValue(r['Last modified']),
+        firstValue(r.createdTime),
+      ),
       notes: firstValue(r.Notes),
       requestedBy: firstValue(r['Email (from User)']) || firstValue(r['Email user']),
     };
   });
 }
 
-function mapDeptStock(records: AirtableRecord[], warehouse: DepartmentId): InventoryItem[] {
+function attachmentUrl(value: unknown): string | undefined {
+  if (typeof value === 'string' && /^https?:\/\//i.test(value)) return value;
+  if (!Array.isArray(value) || !value.length) return undefined;
+  const first = value[0];
+  if (typeof first === 'string' && /^https?:\/\//i.test(first)) return first;
+  if (first && typeof first === 'object' && 'url' in first) {
+    const url = String((first as { url?: string }).url || '');
+    return url || undefined;
+  }
+  return undefined;
+}
+
+/** Dept table qty fields — never All_goods.Inventory. */
+function deptStockAmount(r: AirtableRecord): number {
+  const keys = [
+    'Amount',
+    'Amount In Bar',
+    'Amount In Hotel',
+    'Amount In Office',
+    'Amount In Cafe',
+    'Amount In Spa',
+  ];
+  for (const key of keys) {
+    if (r[key] != null && r[key] !== '') return asNumber(r[key]);
+  }
+  return 0;
+}
+
+function mapDeptStock(
+  records: AirtableRecord[],
+  warehouse: DepartmentId,
+  goodsById?: Map<string, InventoryItem>,
+): InventoryItem[] {
   return records.map((r) => {
-    const name = firstValue(r.Name) || 'Item';
-    const amount =
-      asNumber(r.Amount) ||
-      asNumber(r['Amount In Bar']) ||
-      asNumber(r['Amount In Hotel']) ||
-      asNumber(r['Amount In Office']) ||
-      asNumber(r['Amount In Cafe']) ||
-      asNumber(r['Amount In Spa']) ||
-      0;
+    // Name is a linked All_goods record (rec…); resolve like Logs_General
+    const linkedId = firstValue(r.Name) || '';
+    const goods = linkedId ? goodsById?.get(linkedId) : undefined;
+    const lookupName = firstValue(r['Name (from Name)']) || '';
+    let name = lookupName || linkedId || 'Item';
+    if (name.startsWith('rec')) {
+      name = goods?.name || 'Item';
+    }
+
+    const amount = deptStockAmount(r);
+    const maxStorage =
+      asNumber(r['Max storage (from Name)']) || goods?.maxStorage || 0;
+    const mainWarehouseQuantity =
+      r['In main WH'] != null && r['In main WH'] !== ''
+        ? asNumber(r['In main WH'])
+        : (goods?.quantity ?? 0);
+
+    const unitRaw =
+      firstValue(r['Unit (from Name)']) || firstValue(r.Unit) || goods?.unit || 'pcs';
+    const unit = unitRaw.startsWith('rec') ? goods?.unit || 'pcs' : unitRaw;
+
     return {
       id: r.id,
-      name: Array.isArray(r.Name) ? firstValue(r.Name) || name : name,
-      sku: r.id.slice(-6),
-      category: firstValue(r['Product group']) || 'General',
-      unit: firstValue(r['Unit (from Name)']) || 'pcs',
+      goodsId: linkedId || undefined,
+      name,
+      sku: linkedId ? linkedId.slice(-6) : r.id.slice(-6),
+      category:
+        firstValue(r['Product group']) || goods?.category || 'General',
+      unit,
       quantity: amount,
-      minQuantity: asNumber(r['Max storage (from Name)'])
-        ? Math.ceil(asNumber(r['Max storage (from Name)']) * 0.2)
-        : 0,
+      mainWarehouseQuantity,
+      minQuantity: maxStorage ? Math.ceil(maxStorage * 0.2) : 0,
       warehouse,
-      unitCost: asNumber(r.Price),
+      unitCost: asNumber(r.Price) || goods?.unitCost,
+      maxStorage: maxStorage || undefined,
+      note: firstValue(r.Note) || firstValue(r['Note (from Name)']) || goods?.note,
+      imageUrl:
+        attachmentUrl(r['Image (from Name)']) ||
+        attachmentUrl(r.Image) ||
+        goods?.imageUrl,
     };
   });
 }
 
-function mapLogs(records: AirtableRecord[], department: string): LogEntry[] {
-  return records.map((r) => ({
-    id: r.id,
-    timestamp:
-      firstValue(r['Date created']) ||
-      firstValue(r['Date creted']) ||
-      firstValue(r.Created) ||
-      new Date().toISOString(),
-    department: (department === 'general' ? 'general' : department) as LogEntry['department'],
-    action: firstValue(r.Reason) || firstValue(r.Movement_type) || firstValue(r['Movement type']) || 'Movement',
-    itemName: firstValue(r.Name) || firstValue(r.Item) || 'Item',
-    quantity: asNumber(r['Amount change']) || asNumber(r.Amount) || 0,
-    unit: firstValue(r.Unit) || firstValue(r['Unit (from Name)']) || '',
-    by: firstValue(r['Email user']) || 'system',
-    note: firstValue(r.Note),
-  }));
+function mapLogs(
+  records: AirtableRecord[],
+  department: string,
+  goodsById?: Map<string, InventoryItem>,
+): LogEntry[] {
+  return records
+    .map((r) => {
+      // Logs_General: Name → All_goods. Dept Logs_*: Name comes from "{Dept} ID" lookups.
+      const linkedId = firstValue(r.Name) || firstValue(r.Item) || '';
+      const lookupName =
+        firstValue(r['Name (from Name)']) ||
+        firstValue(r['Name (from Item)']) ||
+        firstValue(r['Name (from Kitchen ID)']) ||
+        firstValue(r['Name (from Bar ID)']) ||
+        firstValue(r['Name (from Cafe ID)']) ||
+        firstValue(r['Name (from Spa ID)']) ||
+        firstValue(r['Name (from Hotel ID)']) ||
+        firstValue(r['Name (from Office ID)']) ||
+        '';
+      let itemName = lookupName || linkedId || 'Item';
+      if (itemName.startsWith('rec')) {
+        itemName = goodsById?.get(itemName)?.name || 'Item';
+      }
+
+      return {
+        id: r.id,
+        timestamp:
+          pickAirtableTimestamp(
+            firstValue(r.createdTime),
+            firstValue(r.Created),
+            firstValue(r['Date created']),
+            firstValue(r['Date creted']),
+          ) || new Date().toISOString(),
+        department: (department === 'general' ? 'general' : department) as LogEntry['department'],
+        action:
+          firstValue(r.Reason) ||
+          firstValue(r.Movement_type) ||
+          firstValue(r['Movement type']) ||
+          'Movement',
+        itemName,
+        quantity: asNumber(r['Amount change']) || asNumber(r.Amount) || 0,
+        unit:
+          firstValue(r.Unit) ||
+          firstValue(r['Unit (from Name)']) ||
+          firstValue(r['Unit (from Name) (from Kitchen ID)']) ||
+          firstValue(r['Unit (from Name) (from Bar ID)']) ||
+          firstValue(r['Unit (from Cafe ID)']) ||
+          firstValue(r['Unit (from Spa ID)']) ||
+          firstValue(r['Unit (from Hotel ID)']) ||
+          firstValue(r['Unit (from Office ID)']) ||
+          '',
+        by: firstValue(r['Email user']) || 'system',
+        note: firstValue(r.Note),
+      };
+    })
+    // Newest first — sort by real ISO timestamp, not the display string.
+    .sort((a, b) => (Date.parse(b.timestamp) || 0) - (Date.parse(a.timestamp) || 0));
+}
+
+function departmentFromWarehouseTypes(types: string[]): DepartmentId {
+  const typeHit = types.map((x) => x.toLowerCase());
+  if (typeHit.some((x) => x.includes('bar')) && !typeHit.some((x) => x.includes('kitchen'))) {
+    return 'bar';
+  }
+  if (typeHit.some((x) => x.includes('cafe'))) return 'cafe';
+  if (typeHit.some((x) => x.includes('spa'))) return 'spa';
+  if (typeHit.some((x) => x.includes('hotel'))) return 'hotel';
+  if (typeHit.some((x) => x.includes('office'))) return 'office';
+  if (typeHit.some((x) => x.includes('bar'))) return 'bar';
+  return 'kitchen';
 }
 
 function mapSales(records: AirtableRecord[]): SaleEntry[] {
-  return records.map((r) => ({
-    id: r.id,
-    recordId: r.id,
-    department: 'kitchen',
-    date: firstValue(r['Date created']) || new Date().toISOString(),
-    itemName: firstValue(r['Name (from Recipe)']) || firstValue(r.Recipe) || 'Recipe',
-    quantity: asNumber(r.Quantity),
-    unit: firstValue(r.Unit) || 'portion',
-    revenue: asNumber(r['Order sum']) || asNumber(r['Actual price']),
-    status: firstValue(r.Status),
-    recipeId: Array.isArray(r.Recipe) ? String(r.Recipe[0]) : undefined,
-  }));
+  return records.map((r) => {
+    const warehouseTypes = asStringArray(
+      r['Warehouse type'] ?? r['Warehouse type (from Recipe)'],
+    );
+    // Prefer seller role/department when present; fall back to recipe warehouse type.
+    const roleLabel =
+      firstValue(r['Role (from User)']) ||
+      firstValue(r.Role) ||
+      firstValue(r.Department) ||
+      firstValue(r['User role']) ||
+      firstValue(r['Department (from User)']);
+    const fromRole = departmentFromRoleLabel(roleLabel);
+    const department: SaleEntry['department'] =
+      fromRole || departmentFromWarehouseTypes(warehouseTypes);
+    return {
+      id: r.id,
+      recordId: r.id,
+      department,
+      date:
+        // Prefer API createdTime / Updated (full ISO) over Date created (often date-only).
+        pickAirtableTimestamp(
+          firstValue(r.createdTime),
+          firstValue(r.Updated),
+          firstValue(r.Created),
+          firstValue(r['Date created']),
+        ) || new Date().toISOString(),
+      itemName:
+        firstValue(r['Name (from Recipe)']) || firstValue(r.Recipe) || 'Recipe',
+      quantity: asNumber(r.Quantity),
+      unit: firstValue(r.Unit) || 'portion',
+      revenue: asNumber(r['Order sum']) || asNumber(r['Actual price']),
+      status: firstValue(r.Status),
+      recipeId: Array.isArray(r.Recipe) ? String(r.Recipe[0]) : undefined,
+      warehouseTypes,
+    };
+  });
 }
 
 export function InventoryProvider({ children }: { children: ReactNode }) {
   const [inventory, setInventory] = useState<InventoryItem[]>([]);
   const [orders, setOrders] = useState<Order[]>([]);
   const [cartRecords, setCartRecords] = useState<CartRecord[]>([]);
+  const [shopCart, setShopCart] = useState<ShopCartLine[]>(() => loadShopCart());
   const [logs, setLogs] = useState<LogEntry[]>([]);
   const [recipes, setRecipes] = useState<Recipe[]>([]);
   const [sales, setSales] = useState<SaleEntry[]>([]);
@@ -301,6 +585,41 @@ export function InventoryProvider({ children }: { children: ReactNode }) {
     orders: 0,
     cart: 0,
   });
+
+  useEffect(() => {
+    try {
+      localStorage.setItem(SHOP_CART_STORAGE_KEY, JSON.stringify(shopCart));
+    } catch {
+      /* ignore quota / private mode */
+    }
+  }, [shopCart]);
+
+  const addToShopCart = useCallback(
+    (lines: Array<Omit<ShopCartLine, 'fromShortfall'> & { fromShortfall?: boolean }>) => {
+      setShopCart((prev) => mergeShopCartLines(prev, lines));
+    },
+    [],
+  );
+
+  const updateShopCartAmount = useCallback((goodsId: string, amount: number) => {
+    setShopCart((prev) =>
+      prev
+        .map((line) =>
+          line.goodsId === goodsId
+            ? { ...line, amount: Math.max(0.01, Number(amount) || 0.01) }
+            : line,
+        )
+        .filter((line) => line.amount > 0),
+    );
+  }, []);
+
+  const removeFromShopCart = useCallback((goodsId: string) => {
+    setShopCart((prev) => prev.filter((line) => line.goodsId !== goodsId));
+  }, []);
+
+  const clearShopCart = useCallback(() => {
+    setShopCart([]);
+  }, []);
 
   const refreshAirtable = useCallback(async () => {
     setLoadingAirtable(true);
@@ -375,7 +694,8 @@ export function InventoryProvider({ children }: { children: ReactNode }) {
       if (dept === 'main') return inventory.filter((i) => i.warehouse === 'main');
       try {
         const data = await fetchStock(dept);
-        const mapped = mapDeptStock(data.records, dept);
+        const goodsById = new Map(inventory.map((g) => [g.id, g]));
+        const mapped = mapDeptStock(data.records, dept, goodsById);
         setDeptStock((prev) => ({ ...prev, [dept]: mapped }));
         return mapped;
       } catch {
@@ -387,10 +707,11 @@ export function InventoryProvider({ children }: { children: ReactNode }) {
 
   const loadLogs = useCallback(async (dept: string) => {
     const data = await fetchLogs(dept);
-    const mapped = mapLogs(data.records, dept);
+    const goodsById = new Map(inventory.map((g) => [g.id, g]));
+    const mapped = mapLogs(data.records, dept, goodsById);
     setLogs(mapped);
     return mapped;
-  }, []);
+  }, [inventory]);
 
   const stockFor = useCallback(
     (warehouse: DepartmentId) => {
@@ -454,19 +775,38 @@ export function InventoryProvider({ children }: { children: ReactNode }) {
       return cartRecords.filter((c) => {
         const status = c.orderFromMw || '';
         if (roleId === 'courier') {
-          return c.moveToRequester && status === 'Move to requester WH';
-        }
-        if (roleId === 'stock-control') {
-          return !c.moveToRequester && status === 'Declined';
-        }
-        // warehouse / manager: Ordered from WH or Declined, move empty
-        if (roleId === 'warehouse' || roleId === 'manager') {
+          // Dept → Main WH jobs for courier: open WH orders + lines ready / in transit.
           return (
-            !c.moveToRequester &&
-            (status === 'Ordered from WH' || status === 'Declined')
+            status === 'Ordered from WH' ||
+            status === 'Move to requester WH' ||
+            status === 'Accept to receive from main WH'
           );
         }
-        return Boolean(status) && status !== 'Received from main WH (confirmed)';
+        // Active Requests: only pending open orders (not declined / moved / received)
+        if (roleId === 'warehouse' || roleId === 'manager' || roleId === 'stock-control') {
+          return !c.moveToRequester && status === 'Ordered from WH';
+        }
+        return status === 'Ordered from WH' && !c.moveToRequester;
+      });
+    },
+    [cartRecords],
+  );
+
+  const requestHistoryLines = useCallback(
+    (roleId?: RoleId | null, _email?: string | null) => {
+      void _email;
+      void roleId;
+      return cartRecords.filter((c) => {
+        const status = c.orderFromMw || '';
+        if (!status || c.consumption) return false;
+        return (
+          status === 'Move to requester WH' ||
+          status === 'Accept to receive from main WH' ||
+          status === 'Received from main WH (confirmed)' ||
+          status === 'Declined' ||
+          status === 'Main WH shopped' ||
+          Boolean(c.moveToRequester)
+        );
       });
     },
     [cartRecords],
@@ -488,6 +828,7 @@ export function InventoryProvider({ children }: { children: ReactNode }) {
       inventory,
       orders,
       cartRecords,
+      shopCart,
       logs,
       recipes,
       sales,
@@ -505,47 +846,102 @@ export function InventoryProvider({ children }: { children: ReactNode }) {
       catalogForDept,
       preCartLines,
       requestLines,
+      requestHistoryLines,
       receiveCartLines,
+      addToShopCart,
+      updateShopCartAmount,
+      removeFromShopCart,
+      clearShopCart,
       addToCartRemote: (opts) => runAndRefresh(() => workflow.addToCart(opts)),
       orderFromWh: (cartIds, email) =>
         runAndRefresh(() => workflow.orderFromWh({ cartIds, email })),
       aggregateRequests: (cartIds) => runAndRefresh(() => workflow.aggregate({ cartIds })),
-      acceptAllRequests: (cartIds) => runAndRefresh(() => workflow.acceptAll({ cartIds })),
+      acceptAllRequests: (cartIds, opts) =>
+        runAndRefresh(() =>
+          workflow.acceptAll({ cartIds, lineUpdates: opts?.lineUpdates }),
+        ),
       declineRequest: (cartId, amount) =>
         runAndRefresh(() => workflow.decline({ cartId, amount })),
-      moveToRequester: (cartIds) =>
-        runAndRefresh(() => workflow.moveToRequester({ cartIds })),
+      moveToRequester: (cartIds, opts) =>
+        runAndRefresh(() =>
+          workflow.moveToRequester({ cartIds, lineUpdates: opts?.lineUpdates }),
+        ),
+      fulfillWhRequests: ({
+        cartIds,
+        lineUpdates,
+        deptShortfalls,
+        department,
+        mode = 'accept',
+      }) =>
+        runAndRefresh(async () => {
+          const body = { cartIds, lineUpdates, department };
+          if (mode === 'move') {
+            await workflow.moveToRequester(body);
+          } else {
+            await workflow.acceptAll(body);
+          }
+          for (const row of deptShortfalls || []) {
+            if (!row.goodsId || !row.goodsId.startsWith('rec')) continue;
+            const amount = Number(row.amount) || 0;
+            if (amount <= 0) continue;
+            await workflow.addToCart({
+              goodsId: row.goodsId,
+              amount,
+              email: row.email,
+              department: row.department,
+              role: row.role || row.department,
+            });
+          }
+        }),
       receiveFromWh: (cartIds, department) =>
         runAndRefresh(() => workflow.receiveFromWh({ cartIds, department })),
       updateCartAmount: (cartId, amount) =>
         runAndRefresh(() => workflow.updateCartAmount({ cartId, amount })),
       deleteCartLines: (cartIds) => runAndRefresh(() => workflow.deleteCart({ cartIds })),
       setOrderStatus: (orderId, status, extra) =>
-        runAndRefresh(() => workflow.orderStatus({ orderId, status, ...extra })),
-      receiveAllOrders: (opts) => runAndRefresh(() => workflow.receiveAllOrders(opts)),
+        runAndRefresh(() => {
+          const ids = (Array.isArray(orderId) ? orderId : orderId ? [orderId] : []).filter(
+            (id): id is string => Boolean(id),
+          );
+          // Always send both keys: server batch path uses orderIds; singular orderId
+          // keeps older handlers working. lineUpdates (if any) patch each Airtable row.
+          return workflow.orderStatus({
+            orderId: ids[0],
+            orderIds: ids,
+            status,
+            ...extra,
+          });
+        }),
       createShopOrder: (opts) => runAndRefresh(() => workflow.createShopOrder(opts)),
+      createShopOrders: (opts) => runAndRefresh(() => workflow.createShopOrders(opts)),
       writeoff: (opts) => runAndRefresh(() => workflow.writeoff(opts)),
       manualUpdate: (goodsId, amount, note) =>
         runAndRefresh(() => workflow.manualUpdate({ goodsId, amount, note })),
       hotelConsumption: (recordId, amount) =>
         runAndRefresh(() => workflow.consumption({ recordId, amount })),
-      createGoods: (fields) => runAndRefresh(() => workflow.createGoods(fields)),
-      updateGoods: (goodsId, fields) =>
-        runAndRefresh(() => workflow.updateGoods({ goodsId, fields })),
+      createGoods: (fields, image) =>
+        runAndRefresh(() => workflow.createGoods(fields, image)),
+      updateGoods: (goodsId, fields, image) =>
+        runAndRefresh(() => workflow.updateGoods({ goodsId, fields, image })),
       deleteGoods: (goodsId) => runAndRefresh(() => workflow.deleteGoods({ goodsId })),
+      createRecipe: (fields, image) =>
+        runAndRefresh(() => workflow.createRecipe(fields, image)),
+      updateRecipe: (recipeId, fields, image) =>
+        runAndRefresh(() => workflow.updateRecipe({ recipeId, fields, image })),
       addSalesDraft: (recipeId, quantity, email) =>
         runAndRefresh(() => workflow.addSalesDraft({ recipeId, quantity, email })),
       updateSalesDraft: (salesId, quantity) =>
         runAndRefresh(() => workflow.updateSalesDraft({ salesId, quantity })),
       deleteSalesDraft: (salesId) =>
         runAndRefresh(() => workflow.deleteSalesDraft({ salesId })),
-      salesSubmit: (email, warehouseType) =>
-        runAndRefresh(() => workflow.salesSubmit({ email, warehouseType })),
+      salesSubmit: (email, warehouseType, saleIds) =>
+        runAndRefresh(() => workflow.salesSubmit({ email, warehouseType, saleIds })),
     }),
     [
       inventory,
       orders,
       cartRecords,
+      shopCart,
       logs,
       recipes,
       sales,
@@ -563,7 +959,12 @@ export function InventoryProvider({ children }: { children: ReactNode }) {
       catalogForDept,
       preCartLines,
       requestLines,
+      requestHistoryLines,
       receiveCartLines,
+      addToShopCart,
+      updateShopCartAmount,
+      removeFromShopCart,
+      clearShopCart,
       runAndRefresh,
     ],
   );
