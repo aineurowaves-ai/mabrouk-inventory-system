@@ -4,7 +4,7 @@ import { useAuth } from '../context/AuthContext';
 import { useInventory } from '../context/InventoryContext';
 import { useLanguage } from '../context/LanguageContext';
 import { PageHeader, EmptyState } from '../components/PageHeader';
-import { StatusBadge, formatOrderDateTime } from '../components/StatusBadge';
+import { formatOrderDateTime } from '../components/StatusBadge';
 import type { MessageKey } from '../i18n/translations';
 import type { DepartmentId } from '../types';
 import {
@@ -365,11 +365,7 @@ export function RequestsPage() {
                 <th className="orders-col-toggle" aria-hidden />
                 <th>{t('common.orderDate')}</th>
                 <th>{t('common.deliverTo')}</th>
-                <th>{t('common.status')}</th>
                 <th>{t('common.positions')}</th>
-                <th>
-                  {isHistory ? t('common.issuedQty') : t('common.totalQty')}
-                </th>
                 <th>{t('common.orderedBy')}</th>
                 <th />
               </tr>
@@ -379,7 +375,7 @@ export function RequestsPage() {
                 const open = expandedId === group.id;
                 const correcting = correctingId === group.id;
                 const dest = deptLabel(group.department, group.roleFromUser, t);
-                const destForStatus = dest !== '—' ? dest : undefined;
+                const orderedBy = dest !== '—' ? dest : '—';
                 return (
                   <Fragment key={group.id}>
                     <tr
@@ -401,21 +397,10 @@ export function RequestsPage() {
                       <td className="orders-dept-cell">
                         <span className="chip orders-dept-chip">{dest}</span>
                       </td>
-                      <td className="orders-status-cell">
-                        {group.statusMixed ? (
-                          <span className="badge badge-mixed">{t('common.mixedStatus')}</span>
-                        ) : group.status ? (
-                          <StatusBadge
-                            status={group.status}
-                            destination={destForStatus}
-                          />
-                        ) : (
-                          '—'
-                        )}
-                      </td>
                       <td className="mono">{group.positionCount}</td>
-                      <td className="mono">{group.totalQuantity}</td>
-                      <td>{group.emailUser || group.requestedBy || '—'}</td>
+                      <td>
+                        <span className="chip orders-dept-chip">{orderedBy}</span>
+                      </td>
                       <td
                         className="btn-row"
                         onClick={(e) => e.stopPropagation()}
@@ -462,7 +447,7 @@ export function RequestsPage() {
                     </tr>
                     {open && (
                       <tr className="orders-detail-row">
-                        <td colSpan={8}>
+                        <td colSpan={6}>
                           <div className="orders-detail-panel">
                             <div className="orders-detail-meta muted">
                               <span className="orders-detail-dept">
@@ -472,11 +457,10 @@ export function RequestsPage() {
                               <span>
                                 {t('common.positions')}: {group.positionCount}
                               </span>
-                              {group.emailUser && (
-                                <span>
-                                  {t('common.orderedBy')}: {group.emailUser}
-                                </span>
-                              )}
+                              <span>
+                                {t('common.orderedBy')}:{' '}
+                                <span className="chip orders-dept-chip">{orderedBy}</span>
+                              </span>
                               {correcting && (
                                 <span className="orders-correct-hint">
                                   {t('common.correctIssuedHint')}
@@ -491,7 +475,6 @@ export function RequestsPage() {
                                   <th>{t('common.issuedQty')}</th>
                                   <th>{t('common.unit')}</th>
                                   {!isHistory && <th>{t('common.availableCol')}</th>}
-                                  <th>{t('common.status')}</th>
                                   {canAct && <th />}
                                 </tr>
                               </thead>
@@ -511,14 +494,27 @@ export function RequestsPage() {
                                     issued > 0 &&
                                     available != null &&
                                     available - issued <= 0;
-                                  const lineDest = deptLabel(
-                                    line.department || group.department,
-                                    line.roleFromUser || group.roleFromUser,
-                                    t,
-                                  );
                                   return (
                                     <tr key={line.id}>
-                                      <td>{line.name}</td>
+                                      <td>
+                                        {line.name}
+                                        {line.aggregated && (
+                                          <>
+                                            {' '}
+                                            <span className="chip">
+                                              {t('common.aggregated')}
+                                            </span>
+                                          </>
+                                        )}
+                                        {line.declined && (
+                                          <>
+                                            {' '}
+                                            <span className="chip">
+                                              {t('common.declined')}
+                                            </span>
+                                          </>
+                                        )}
+                                      </td>
                                       <td className="mono">{ordered}</td>
                                       <td>
                                         {correcting ? (
@@ -565,24 +561,6 @@ export function RequestsPage() {
                                           {available != null ? available : '—'}
                                         </td>
                                       )}
-                                      <td className="orders-status-cell">
-                                        {line.orderFromMw ? (
-                                          <StatusBadge
-                                            status={line.orderFromMw}
-                                            destination={
-                                              lineDest !== '—' ? lineDest : undefined
-                                            }
-                                          />
-                                        ) : (
-                                          '—'
-                                        )}
-                                        {line.aggregated && (
-                                          <span className="chip">{t('common.aggregated')}</span>
-                                        )}
-                                        {line.declined && (
-                                          <span className="chip">{t('common.declined')}</span>
-                                        )}
-                                      </td>
                                       {canAct && (
                                         <td
                                           className="btn-row"
