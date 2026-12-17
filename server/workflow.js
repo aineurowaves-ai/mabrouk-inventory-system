@@ -15,6 +15,7 @@ import {
   getRecord,
   uploadAttachment,
 } from './airtable.js';
+import { notifyShopOrder, notifyWhRequest } from './telegram.js';
 
 export function automationsOn() {
   return String(process.env.AIRTABLE_AUTOMATIONS ?? 'false').toLowerCase() === 'true';
@@ -393,7 +394,48 @@ export async function orderFromWh({ cartIds, email }) {
       ...cartStaffFields(email),
     },
   }));
-  return updateRecords(TABLES.Cart, updates);
+  const updated = await updateRecords(TABLES.Cart, updates);
+
+  // Telegram: load lines for a readable summary (dept + items)
+  try {
+    const lines = [];
+    let department = null;
+    for (const id of cartIds) {
+      try {
+        const row = await getRecord(TABLES.Cart, id);
+        const name =
+          (Array.isArray(row['Name (from Ingredient)'])
+            ? row['Name (from Ingredient)'][0]
+            : row['Name (from Ingredient)']) ||
+          row.Name ||
+          'Item';
+        const unit =
+          (Array.isArray(row['Unit (from Product name)'])
+            ? row['Unit (from Product name)'][0]
+            : row['Unit (from Product name)']) ||
+          row.Unit ||
+          '';
+        lines.push({
+          name: String(name),
+          amount: Number(row.Amount) || 1,
+          unit: unit ? String(unit) : '',
+        });
+        if (!department) {
+          department = departmentFromCartLine(row, null);
+        }
+      } catch {
+        /* skip one line */
+      }
+    }
+    await notifyWhRequest({
+      department,
+      lines,
+    });
+  } catch (err) {
+    console.warn('[telegram] WH request notify skipped:', err?.message || err);
+  }
+
+  return updated;
 }
 
 /** Mark lines Aggregated (Make Aggregate replacement) */
@@ -688,6 +730,20 @@ export async function createShopOrder({ goodsId, amount, email, role, price, nam
   }
 
   const [created] = await createRecords(TABLES.Order, [fields]);
+  try {
+    await notifyShopOrder({
+      role,
+      lines: [
+        {
+          name: name || created?.Name || 'Item',
+          amount: Number(amount) || 1,
+          unit: '',
+        },
+      ],
+    });
+  } catch (err) {
+    console.warn('[telegram] shop order notify skipped:', err?.message || err);
+  }
   return created;
 }
 
@@ -724,7 +780,20 @@ export async function createShopOrders({ lines, email, role }) {
     }
   }
 
-  return createRecords(TABLES.Order, records);
+  const created = await createRecords(TABLES.Order, records);
+  try {
+    await notifyShopOrder({
+      role,
+      lines: lines.map((line) => ({
+        name: line.name || 'Item',
+        amount: Number(line.amount) || 1,
+        unit: line.unit || '',
+      })),
+    });
+  } catch (err) {
+    console.warn('[telegram] shop orders notify skipped:', err?.message || err);
+  }
+  return created;
 }
 
 export async function writeoff({ department, recordId, amount, note, goodsId }) {
