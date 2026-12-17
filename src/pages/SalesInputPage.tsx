@@ -231,6 +231,7 @@ export function SalesInputPage() {
                           )}
                         </div>
                         <h3>{r.name}</h3>
+                        {r.group && <span className="chip">{r.group}</span>}
                         {r.yield && <p className="muted">{r.yield}</p>}
                         <div className="qty-row" style={{ marginBottom: 8 }}>
                           <input

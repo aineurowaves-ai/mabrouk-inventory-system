@@ -197,6 +197,9 @@ export function ShoppingPage() {
                           ) : (
                             <span>{t('common.noPhoto')}</span>
                           )}
+                          {item.category && (
+                            <span className="chip catalog-card-tag">{item.category}</span>
+                          )}
                         </div>
                         <h3>{item.name}</h3>
                         <p className="muted">

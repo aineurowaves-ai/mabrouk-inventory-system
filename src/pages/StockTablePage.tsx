@@ -402,6 +402,9 @@ export function StockTablePage() {
                             )}
                             <div className="stock-item-meta">
                               <strong title={item.name}>{item.name}</strong>
+                              {item.category && (
+                                <span className="muted">{item.category}</span>
+                              )}
                             </div>
                           </div>
                         </td>
