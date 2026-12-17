@@ -738,6 +738,54 @@ a {
   padding: 10px 12px;
 }
 
+/* Category section headers (stock tables + catalog / sales grids) */
+.category-group-row td {
+  padding: 10px 14px 8px;
+  background: #efeae3;
+  border-bottom: 1px solid var(--line);
+  white-space: normal;
+}
+
+.category-group-row:first-child td {
+  border-top: none;
+}
+
+.category-group-label {
+  font-size: 0.78rem;
+  font-weight: 700;
+  letter-spacing: 0.06em;
+  text-transform: uppercase;
+  color: var(--ink-soft);
+}
+
+.category-group-count {
+  margin-left: 8px;
+  font-size: 0.78rem;
+}
+
+.category-group-heading {
+  display: flex;
+  align-items: baseline;
+  gap: 8px;
+  margin: 0 0 12px;
+}
+
+.category-group-heading .category-group-label {
+  margin: 0;
+  font-size: 0.95rem;
+  letter-spacing: 0.04em;
+}
+
+.catalog-by-category {
+  display: flex;
+  flex-direction: column;
+  gap: 28px;
+}
+
+.catalog-category-section {
+  min-width: 0;
+}
+
 .stock-table {
   table-layout: fixed;
   width: 100%;

@@ -8,6 +8,7 @@ import type { MessageKey } from '../i18n/translations';
 import { FilterDropdown } from '../components/FilterDropdown';
 import { PageHeader, EmptyState } from '../components/PageHeader';
 import type { Recipe } from '../types';
+import { groupByCategory } from '../utils/groupByCategory';
 
 type Tab = 'grid' | 'cart';
 
@@ -67,21 +68,30 @@ export function SalesInputPage() {
 
   const list = useMemo(() => {
     const q = search.trim().toLowerCase();
-    return deptRecipes
-      .filter((r) => {
-        if (
-          categoryFilter &&
-          (r.group || '').trim().toLowerCase() !== categoryFilter.toLowerCase()
-        ) {
-          return false;
-        }
-        if (!q) return true;
-        return (
-          r.name.toLowerCase().includes(q) || (r.group || '').toLowerCase().includes(q)
-        );
-      })
-      .sort((a, b) => a.name.localeCompare(b.name));
+    return deptRecipes.filter((r) => {
+      if (
+        categoryFilter &&
+        (r.group || '').trim().toLowerCase() !== categoryFilter.toLowerCase()
+      ) {
+        return false;
+      }
+      if (!q) return true;
+      return (
+        r.name.toLowerCase().includes(q) || (r.group || '').toLowerCase().includes(q)
+      );
+    });
   }, [deptRecipes, search, categoryFilter]);
+
+  const groupedList = useMemo(
+    () =>
+      groupByCategory(
+        list,
+        (r) => r.group,
+        (r) => r.name,
+        t('common.other'),
+      ),
+    [list, t],
+  );
 
   const drafts = useMemo(
     () =>
@@ -199,39 +209,55 @@ export function SalesInputPage() {
           {list.length === 0 ? (
             <EmptyState message={t('common.noResults')} />
           ) : (
-            <div className="catalog-grid">
-              {list.map((r) => (
-                <article key={r.id} className="catalog-card">
-                  <div className={`catalog-card-media${r.imageUrl ? '' : ' is-empty'}`}>
-                    {r.imageUrl ? (
-                      <img src={r.imageUrl} alt={r.name} loading="lazy" />
-                    ) : (
-                      <span>{t('common.noPhoto')}</span>
-                    )}
+            <div className="catalog-by-category">
+              {groupedList.map((group) => (
+                <section key={group.category} className="catalog-category-section">
+                  <header className="category-group-heading">
+                    <h2 className="category-group-label">{group.category}</h2>
+                    <span className="category-group-count muted">
+                      {group.items.length}
+                    </span>
+                  </header>
+                  <div className="catalog-grid">
+                    {group.items.map((r) => (
+                      <article key={r.id} className="catalog-card">
+                        <div
+                          className={`catalog-card-media${r.imageUrl ? '' : ' is-empty'}`}
+                        >
+                          {r.imageUrl ? (
+                            <img src={r.imageUrl} alt={r.name} loading="lazy" />
+                          ) : (
+                            <span>{t('common.noPhoto')}</span>
+                          )}
+                        </div>
+                        <h3>{r.name}</h3>
+                        {r.yield && <p className="muted">{r.yield}</p>}
+                        <div className="qty-row" style={{ marginBottom: 8 }}>
+                          <input
+                            className="qty-input"
+                            type="number"
+                            min={1}
+                            value={amounts[r.id] ?? 1}
+                            onChange={(e) =>
+                              setAmounts((p) => ({
+                                ...p,
+                                [r.id]: Number(e.target.value) || 1,
+                              }))
+                            }
+                          />
+                        </div>
+                        <button
+                          type="button"
+                          className="btn btn-secondary"
+                          disabled={busy}
+                          onClick={() => void add(r.id, r.name)}
+                        >
+                          <Plus size={16} /> {t('common.toSales')}
+                        </button>
+                      </article>
+                    ))}
                   </div>
-                  <h3>{r.name}</h3>
-                  {r.group && <span className="chip">{r.group}</span>}
-                  {r.yield && <p className="muted">{r.yield}</p>}
-                  <div className="qty-row" style={{ marginBottom: 8 }}>
-                    <input
-                      className="qty-input"
-                      type="number"
-                      min={1}
-                      value={amounts[r.id] ?? 1}
-                      onChange={(e) =>
-                        setAmounts((p) => ({ ...p, [r.id]: Number(e.target.value) || 1 }))
-                      }
-                    />
-                  </div>
-                  <button
-                    type="button"
-                    className="btn btn-secondary"
-                    disabled={busy}
-                    onClick={() => void add(r.id, r.name)}
-                  >
-                    <Plus size={16} /> {t('common.toSales')}
-                  </button>
-                </article>
+                </section>
               ))}
             </div>
           )}

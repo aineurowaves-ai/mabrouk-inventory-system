@@ -1,4 +1,4 @@
-import { useEffect, useMemo, useState } from 'react';
+import { Fragment, useEffect, useMemo, useState } from 'react';
 import { useParams } from 'react-router-dom';
 import { Pencil, Plus, Search, Trash2 } from 'lucide-react';
 import { useAuth } from '../context/AuthContext';
@@ -11,6 +11,7 @@ import { FilterDropdown } from '../components/FilterDropdown';
 import { PageHeader, EmptyState } from '../components/PageHeader';
 import type { DepartmentId, InventoryItem } from '../types';
 import { formatMoneyAmount } from '../utils/formatMoney';
+import { groupByCategory } from '../utils/groupByCategory';
 
 export function StockTablePage() {
   const { dept } = useParams<{ dept: string }>();
@@ -114,6 +115,22 @@ export function StockTablePage() {
       return haystack.includes(q);
     });
   }, [items, search, unitFilter, typeFilter]);
+
+  const groupedItems = useMemo(
+    () =>
+      groupByCategory(
+        filteredItems,
+        (item) => item.category,
+        (item) => item.name,
+        t('common.other'),
+      ),
+    [filteredItems, t],
+  );
+
+  const stockColCount =
+    3 + // item, unit, status
+    (isMain ? 4 : 2) + // main: qty+price+max+type | dept: dept qty + main qty
+    (showActionsColumn ? 1 : 0);
 
   const doWriteoff = async (item: InventoryItem) => {
     const amountStr = window.prompt(t('common.writeoffAmount', { name: item.name }), '1');
@@ -337,156 +354,171 @@ export function StockTablePage() {
               </tr>
             </thead>
             <tbody>
-              {filteredItems.map((item) => {
-                const max = item.maxStorage ?? 0;
-                const lowThreshold =
-                  item.minQuantity > 0
-                    ? item.minQuantity
-                    : max > 0
-                      ? Math.ceil(max * 0.2)
-                      : 0;
-                const low = lowThreshold > 0 && item.quantity <= lowThreshold;
-                const high = max > 0 && item.quantity >= max;
-                const statusClass = low
-                  ? 'badge-pending'
-                  : high
-                    ? 'badge-full'
-                    : 'badge-completed';
-                const statusLabel = low
-                  ? t('common.lowStock')
-                  : high
-                    ? t('common.highStock')
-                    : t('common.ok');
-                return (
-                  <tr key={item.id} className={low ? 'row-warn' : undefined}>
-                    <td className="col-item">
-                      <div className="stock-item">
-                        {item.imageUrl ? (
-                          <img
-                            className="stock-item-thumb"
-                            src={item.imageUrl}
-                            alt=""
-                            loading="lazy"
-                          />
-                        ) : (
-                          <span className="stock-item-thumb is-empty" aria-hidden>
-                            {t('common.noPhoto')}
-                          </span>
-                        )}
-                        <div className="stock-item-meta">
-                          <strong title={item.name}>{item.name}</strong>
-                          {item.category && <span className="muted">{item.category}</span>}
-                        </div>
-                      </div>
+              {groupedItems.map((group) => (
+                <Fragment key={`cat-${group.category}`}>
+                  <tr className="category-group-row">
+                    <td colSpan={stockColCount}>
+                      <span className="category-group-label">{group.category}</span>
+                      <span className="category-group-count muted">
+                        {group.items.length}
+                      </span>
                     </td>
-                    <td className="col-unit">{item.unit}</td>
-                    {isMain ? (
-                      <td className="col-qty">
-                        <strong>{item.quantity}</strong>
-                      </td>
-                    ) : (
-                      <>
-                        <td className="col-qty col-qty-dept">
-                          <strong>{item.quantity}</strong>
-                        </td>
-                        <td className="col-qty col-qty-main">
-                          <strong>{item.mainWarehouseQuantity ?? 0}</strong>
-                        </td>
-                      </>
-                    )}
-                    {isMain && (
-                      <td className="col-price">{formatMoneyAmount(item.unitCost)}</td>
-                    )}
-                    {isMain && <td className="col-max">{item.maxStorage ?? '—'}</td>}
-                    {isMain && (
-                      <td className="col-type">
-                        <span className="stock-type">
-                          {(item.warehouseTypes || []).join(', ') || '—'}
-                        </span>
-                      </td>
-                    )}
-                    <td className="col-status">
-                      {isMain ? (
-                        <span
-                          className={`badge stock-capacity ${statusClass}`}
-                          title={statusLabel}
-                        >
-                          <span className="stock-capacity-ratio">
-                            {t('common.stockCapacity', {
-                              qty: item.quantity,
-                              max: max > 0 ? max : '—',
-                              unit: item.unit,
-                            })}
-                          </span>
-                          <span className="stock-capacity-label">{statusLabel}</span>
-                        </span>
-                      ) : low ? (
-                        <span className="badge badge-pending">{t('common.lowStock')}</span>
-                      ) : (
-                        <span className="badge badge-completed">{t('common.ok')}</span>
-                      )}
-                    </td>
-                    {showActionsColumn && (
-                      <td className="col-actions">
-                        <div className="stock-actions">
-                          <button
-                            type="button"
-                            className="btn btn-ghost btn-compact"
-                            disabled={busy}
-                            onClick={() => void doWriteoff(item)}
-                          >
-                            {t('common.writeoff')}
-                          </button>
-                          {canManageMain && (
-                            <>
-                              <button
-                                type="button"
-                                className="btn btn-secondary btn-compact"
-                                disabled={busy}
-                                title={t('common.manualUpdate')}
-                                onClick={() => void doManual(item)}
-                              >
-                                {t('common.manualUpdateShort')}
-                              </button>
-                              <button
-                                type="button"
-                                className="icon-btn stock-icon-btn"
-                                disabled={busy}
-                                title={t('common.edit')}
-                                aria-label={t('common.edit')}
-                                onClick={() => setEditItem(item)}
-                              >
-                                <Pencil size={16} />
-                              </button>
-                              <button
-                                type="button"
-                                className="icon-btn stock-icon-btn"
-                                disabled={busy}
-                                title={t('common.delete')}
-                                aria-label={t('common.delete')}
-                                onClick={() => setDeleteItem(item)}
-                              >
-                                <Trash2 size={16} />
-                              </button>
-                            </>
-                          )}
-                          {isHotel && (
-                            <button
-                              type="button"
-                              className="btn btn-secondary btn-compact"
-                              disabled={busy}
-                              onClick={() => void doConsumption(item)}
-                            >
-                              <Plus size={14} />
-                              {t('common.addConsumption')}
-                            </button>
-                          )}
-                        </div>
-                      </td>
-                    )}
                   </tr>
-                );
-              })}
+                  {group.items.map((item) => {
+                    const max = item.maxStorage ?? 0;
+                    const lowThreshold =
+                      item.minQuantity > 0
+                        ? item.minQuantity
+                        : max > 0
+                          ? Math.ceil(max * 0.2)
+                          : 0;
+                    const low = lowThreshold > 0 && item.quantity <= lowThreshold;
+                    const high = max > 0 && item.quantity >= max;
+                    const statusClass = low
+                      ? 'badge-pending'
+                      : high
+                        ? 'badge-full'
+                        : 'badge-completed';
+                    const statusLabel = low
+                      ? t('common.lowStock')
+                      : high
+                        ? t('common.highStock')
+                        : t('common.ok');
+                    return (
+                      <tr key={item.id} className={low ? 'row-warn' : undefined}>
+                        <td className="col-item">
+                          <div className="stock-item">
+                            {item.imageUrl ? (
+                              <img
+                                className="stock-item-thumb"
+                                src={item.imageUrl}
+                                alt=""
+                                loading="lazy"
+                              />
+                            ) : (
+                              <span className="stock-item-thumb is-empty" aria-hidden>
+                                {t('common.noPhoto')}
+                              </span>
+                            )}
+                            <div className="stock-item-meta">
+                              <strong title={item.name}>{item.name}</strong>
+                            </div>
+                          </div>
+                        </td>
+                        <td className="col-unit">{item.unit}</td>
+                        {isMain ? (
+                          <td className="col-qty">
+                            <strong>{item.quantity}</strong>
+                          </td>
+                        ) : (
+                          <>
+                            <td className="col-qty col-qty-dept">
+                              <strong>{item.quantity}</strong>
+                            </td>
+                            <td className="col-qty col-qty-main">
+                              <strong>{item.mainWarehouseQuantity ?? 0}</strong>
+                            </td>
+                          </>
+                        )}
+                        {isMain && (
+                          <td className="col-price">
+                            {formatMoneyAmount(item.unitCost)}
+                          </td>
+                        )}
+                        {isMain && <td className="col-max">{item.maxStorage ?? '—'}</td>}
+                        {isMain && (
+                          <td className="col-type">
+                            <span className="stock-type">
+                              {(item.warehouseTypes || []).join(', ') || '—'}
+                            </span>
+                          </td>
+                        )}
+                        <td className="col-status">
+                          {isMain ? (
+                            <span
+                              className={`badge stock-capacity ${statusClass}`}
+                              title={statusLabel}
+                            >
+                              <span className="stock-capacity-ratio">
+                                {t('common.stockCapacity', {
+                                  qty: item.quantity,
+                                  max: max > 0 ? max : '—',
+                                  unit: item.unit,
+                                })}
+                              </span>
+                              <span className="stock-capacity-label">{statusLabel}</span>
+                            </span>
+                          ) : low ? (
+                            <span className="badge badge-pending">
+                              {t('common.lowStock')}
+                            </span>
+                          ) : (
+                            <span className="badge badge-completed">{t('common.ok')}</span>
+                          )}
+                        </td>
+                        {showActionsColumn && (
+                          <td className="col-actions">
+                            <div className="stock-actions">
+                              <button
+                                type="button"
+                                className="btn btn-ghost btn-compact"
+                                disabled={busy}
+                                onClick={() => void doWriteoff(item)}
+                              >
+                                {t('common.writeoff')}
+                              </button>
+                              {canManageMain && (
+                                <>
+                                  <button
+                                    type="button"
+                                    className="btn btn-secondary btn-compact"
+                                    disabled={busy}
+                                    title={t('common.manualUpdate')}
+                                    onClick={() => void doManual(item)}
+                                  >
+                                    {t('common.manualUpdateShort')}
+                                  </button>
+                                  <button
+                                    type="button"
+                                    className="icon-btn stock-icon-btn"
+                                    disabled={busy}
+                                    title={t('common.edit')}
+                                    aria-label={t('common.edit')}
+                                    onClick={() => setEditItem(item)}
+                                  >
+                                    <Pencil size={16} />
+                                  </button>
+                                  <button
+                                    type="button"
+                                    className="icon-btn stock-icon-btn"
+                                    disabled={busy}
+                                    title={t('common.delete')}
+                                    aria-label={t('common.delete')}
+                                    onClick={() => setDeleteItem(item)}
+                                  >
+                                    <Trash2 size={16} />
+                                  </button>
+                                </>
+                              )}
+                              {isHotel && (
+                                <button
+                                  type="button"
+                                  className="btn btn-secondary btn-compact"
+                                  disabled={busy}
+                                  onClick={() => void doConsumption(item)}
+                                >
+                                  <Plus size={14} />
+                                  {t('common.addConsumption')}
+                                </button>
+                              )}
+                            </div>
+                          </td>
+                        )}
+                      </tr>
+                    );
+                  })}
+                </Fragment>
+              ))}
             </tbody>
           </table>
         </div>

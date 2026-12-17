@@ -4,6 +4,7 @@ import { useAuth } from '../context/AuthContext';
 import { useInventory } from '../context/InventoryContext';
 import { useLanguage } from '../context/LanguageContext';
 import { PageHeader, EmptyState } from '../components/PageHeader';
+import { groupByCategory } from '../utils/groupByCategory';
 
 type ShopTab = 'catalogue' | 'cart';
 
@@ -27,15 +28,25 @@ export function ShoppingPage() {
 
   const filtered = useMemo(() => {
     const q = search.trim().toLowerCase();
-    const list = [...inventory].sort((a, b) => a.name.localeCompare(b.name));
-    if (!q) return list;
-    return list.filter(
+    if (!q) return inventory;
+    return inventory.filter(
       (item) =>
         item.name.toLowerCase().includes(q) ||
         item.category?.toLowerCase().includes(q) ||
         item.sku?.toLowerCase().includes(q),
     );
   }, [inventory, search]);
+
+  const grouped = useMemo(
+    () =>
+      groupByCategory(
+        filtered,
+        (item) => item.category,
+        (item) => item.name,
+        t('common.other'),
+      ),
+    [filtered, t],
+  );
 
   const cartCount = shopCart.length;
   const shortfallCount = shopCart.filter((line) => line.fromShortfall).length;
@@ -139,46 +150,65 @@ export function ShoppingPage() {
           ) : filtered.length === 0 ? (
             <EmptyState message={t('common.noSearchResults')} />
           ) : (
-            <div className="catalog-grid">
-              {filtered.map((item) => (
-                <article key={item.id} className="catalog-card">
-                  <div className={`catalog-card-media${item.imageUrl ? '' : ' is-empty'}`}>
-                    {item.imageUrl ? (
-                      <img src={item.imageUrl} alt={item.name} loading="lazy" />
-                    ) : (
-                      <span>{t('common.noPhoto')}</span>
-                    )}
+            <div className="catalog-by-category">
+              {grouped.map((group) => (
+                <section key={group.category} className="catalog-category-section">
+                  <header className="category-group-heading">
+                    <h2 className="category-group-label">{group.category}</h2>
+                    <span className="category-group-count muted">
+                      {group.items.length}
+                    </span>
+                  </header>
+                  <div className="catalog-grid">
+                    {group.items.map((item) => (
+                      <article key={item.id} className="catalog-card">
+                        <div
+                          className={`catalog-card-media${item.imageUrl ? '' : ' is-empty'}`}
+                        >
+                          {item.imageUrl ? (
+                            <img src={item.imageUrl} alt={item.name} loading="lazy" />
+                          ) : (
+                            <span>{t('common.noPhoto')}</span>
+                          )}
+                        </div>
+                        <h3>{item.name}</h3>
+                        <p className="muted">
+                          {t('common.currentStorage', {
+                            qty: item.quantity,
+                            unit: item.unit,
+                          })}
+                        </p>
+                        <p className="muted">
+                          {t('common.maxStorageLine', {
+                            value: item.maxStorage ?? '—',
+                          })}
+                        </p>
+                        <div className="qty-row" style={{ marginBottom: 8 }}>
+                          <input
+                            className="qty-input"
+                            type="number"
+                            min={1}
+                            value={amounts[item.id] ?? 1}
+                            onChange={(e) =>
+                              setAmounts((p) => ({
+                                ...p,
+                                [item.id]: Number(e.target.value) || 1,
+                              }))
+                            }
+                          />
+                          <span className="muted">{item.unit}</span>
+                        </div>
+                        <button
+                          type="button"
+                          className="btn btn-secondary"
+                          onClick={() => addToCart(item)}
+                        >
+                          <Plus size={16} /> {t('common.toCart')}
+                        </button>
+                      </article>
+                    ))}
                   </div>
-                  <h3>{item.name}</h3>
-                  <p className="muted">
-                    {t('common.currentStorage', { qty: item.quantity, unit: item.unit })}
-                  </p>
-                  <p className="muted">
-                    {t('common.maxStorageLine', { value: item.maxStorage ?? '—' })}
-                  </p>
-                  <div className="qty-row" style={{ marginBottom: 8 }}>
-                    <input
-                      className="qty-input"
-                      type="number"
-                      min={1}
-                      value={amounts[item.id] ?? 1}
-                      onChange={(e) =>
-                        setAmounts((p) => ({
-                          ...p,
-                          [item.id]: Number(e.target.value) || 1,
-                        }))
-                      }
-                    />
-                    <span className="muted">{item.unit}</span>
-                  </div>
-                  <button
-                    type="button"
-                    className="btn btn-secondary"
-                    onClick={() => addToCart(item)}
-                  >
-                    <Plus size={16} /> {t('common.toCart')}
-                  </button>
-                </article>
+                </section>
               ))}
             </div>
           )}
