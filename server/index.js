@@ -1,5 +1,7 @@
 import cors from 'cors';
 import express from 'express';
+import path from 'path';
+import { fileURLToPath } from 'url';
 import {
   TABLES,
   BASE_ID,
@@ -16,8 +18,10 @@ import {
 import * as workflow from './workflow.js';
 import { cached, cacheInvalidate } from './cache.js';
 
+const __dirname = path.dirname(fileURLToPath(import.meta.url));
 const app = express();
-const PORT = Number(process.env.API_PORT) || 8787;
+// Railway injects PORT; local uses API_PORT or 8787
+const PORT = Number(process.env.PORT || process.env.API_PORT) || 8787;
 const READ_ONLY = String(process.env.AIRTABLE_READ_ONLY ?? 'true').toLowerCase() !== 'false';
 const LIST_CACHE_TTL_MS = Number(process.env.AIRTABLE_CACHE_TTL_MS) || 45000;
 
@@ -431,8 +435,18 @@ function normalizeUpdateBody(body) {
   throw new Error('Body must be { id, fields } or { records: [{ id, fields }] }');
 }
 
-app.listen(PORT, () => {
-  console.log(`Mabrouk Airtable API → http://127.0.0.1:${PORT}`);
+// Production: serve Vite build so one Railway service hosts UI + API
+const distDir = path.join(__dirname, '..', 'dist');
+app.use(express.static(distDir));
+app.get(/^(?!\/api).*/, (req, res, next) => {
+  if (req.method !== 'GET' && req.method !== 'HEAD') return next();
+  res.sendFile(path.join(distDir, 'index.html'), (err) => {
+    if (err) next();
+  });
+});
+
+app.listen(PORT, '0.0.0.0', () => {
+  console.log(`Mabrouk Airtable API → http://0.0.0.0:${PORT}`);
   console.log(`base=${BASE_ID} readOnly=${READ_ONLY} sandbox=${BASE_ID === SANDBOX_BASE_ID}`);
   if (BASE_ID === PROD_BASE_ID) {
     console.error('CRITICAL: pointed at Softr production — all writes blocked');
