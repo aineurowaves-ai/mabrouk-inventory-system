@@ -28,17 +28,6 @@ export const STAFF_EMAILS = {
   courier: 'testuser7@example.com',
 };
 
-const DEPT_CART_FIELD = {
-  kitchen: 'Add to cart (kitchen)',
-  bar: 'Add to cart (bar)',
-  hotel: 'Add to cart (hotel)',
-  office: 'Add to cart (office)',
-  manager: 'Add to cart (manager)',
-  cafe: 'Add to cart (kitchen)',
-  spa: 'Add to cart (hotel)',
-  warehouse: 'Add to cart (manager)',
-};
-
 const DEPT_STOCK_TABLE = {
   kitchen: TABLES.Kitchen,
   bar: TABLES.Bar,
@@ -318,25 +307,36 @@ function cartStaffFields(requesterEmail) {
   };
 }
 
-/** Pre-Cart: Order from MW empty */
+/** Pre-Cart: Order from MW empty — filter server-side so we don't miss new lines past page 1 */
 export async function listPreCart({ email } = {}) {
-  const all = await listRecords(TABLES.Cart, { maxRecords: 200 });
-  return all.filter((r) => {
-    if (r['Order from MW']) return false;
-    if (email && String(r['Email user'] || '').toLowerCase() !== String(email).toLowerCase()) {
-      return false;
-    }
-    return true;
+  const clauses = [`OR({Order from MW} = BLANK(), {Order from MW} = '')`];
+  if (email) {
+    const safe = String(email).replace(/'/g, "\\'");
+    clauses.push(`LOWER({Email user}) = LOWER('${safe}')`);
+  }
+  return listAllRecords(TABLES.Cart, {
+    filterByFormula: `AND(${clauses.join(', ')})`,
+    pageSize: 100,
   });
 }
 
 export async function listCartByOrderFromMw({ email, values } = {}) {
   const want = Array.isArray(values) ? values : values ? [values] : [];
-  const all = await listRecords(TABLES.Cart, { maxRecords: 200 });
-  return all.filter((r) => {
-    if (want.length && !want.includes(r['Order from MW'])) return false;
-    if (!email) return true;
-    const em = String(email).toLowerCase();
+  let filterByFormula;
+  if (want.length) {
+    const parts = want.map((v) => {
+      const safe = String(v).replace(/'/g, "\\'");
+      return `{Order from MW} = '${safe}'`;
+    });
+    filterByFormula = parts.length === 1 ? parts[0] : `OR(${parts.join(', ')})`;
+  }
+  let records = await listAllRecords(TABLES.Cart, {
+    filterByFormula,
+    pageSize: 100,
+  });
+  if (!email) return records;
+  const em = String(email).toLowerCase();
+  return records.filter((r) => {
     return (
       String(r['Email user'] || '').toLowerCase() === em ||
       String(r['Warehouse email'] || '').toLowerCase() === em ||
@@ -348,7 +348,7 @@ export async function listCartByOrderFromMw({ email, values } = {}) {
 }
 
 /** Department catalogue → Cart line (Pre-Cart: Order from MW empty) */
-export async function addToCart({ goodsId, amount, email, role, roleId, userId, department }) {
+export async function addToCart({ goodsId, amount, email, userId }) {
   if (!goodsId) throw new Error('goodsId required');
   const qty = Number(amount) || 1;
   const user = userId ? { id: userId } : await findUserByEmail(email);
@@ -374,24 +374,9 @@ export async function addToCart({ goodsId, amount, email, role, roleId, userId, 
   };
   if (user?.id) fields.User = [user.id];
 
-  // Soft mirror Softr "Add to cart (dept)" number on All_goods
-  const cartField = DEPT_CART_FIELD[department] || DEPT_CART_FIELD[role] || DEPT_CART_FIELD[roleId];
-  if (cartField) {
-    try {
-      await updateRecords(TABLES.All_goods, [
-        {
-          id: goodsId,
-          fields: {
-            [cartField]: qty,
-            'Ordered by': email || undefined,
-            ...(user?.id ? { User: [user.id] } : {}),
-          },
-        },
-      ]);
-    } catch {
-      // Non-fatal if field rejected
-    }
-  }
+  // Do NOT write Softr "Add to cart (dept)" on All_goods — those fields trigger
+  // Automations that replace/clear other Pre-Cart lines (only one product survives).
+  // Cart rows are created directly here and persist in the Cart table.
 
   const [created] = await createRecords(TABLES.Cart, [fields]);
   return created;

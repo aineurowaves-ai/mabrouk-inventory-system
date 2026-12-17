@@ -261,7 +261,8 @@ app.get(
         values: ['Ordered from WH', 'Declined'],
       });
     } else {
-      records = await listRecords(TABLES.Cart, { maxRecords: 200 });
+      // Paginate — a single page of ~100 misses newer Pre-Cart lines when Cart is large
+      records = await listAllRecords(TABLES.Cart, { pageSize: 100 });
     }
     res.json({ count: records.length, records });
   }),

@@ -38,6 +38,53 @@ import { pickAirtableTimestamp } from '../utils/dates';
 import { departmentFromRoleLabel } from '../utils/groupWhRequests';
 
 const SHOP_CART_STORAGE_KEY = 'mabrouk-shop-cart';
+/** Backup of open department Pre-Cart lines (survives refresh / long absences). */
+const DEPT_PRE_CART_STORAGE_KEY = 'mabrouk-dept-pre-cart-v1';
+
+type StoredDeptCartLine = {
+  email: string;
+  goodsId: string;
+  amount: number;
+  name: string;
+  unit: string;
+  cartId?: string;
+};
+
+function loadDeptPreCartBackup(): StoredDeptCartLine[] {
+  try {
+    const raw = localStorage.getItem(DEPT_PRE_CART_STORAGE_KEY);
+    if (!raw) return [];
+    const parsed = JSON.parse(raw) as unknown;
+    if (!Array.isArray(parsed)) return [];
+    return parsed
+      .filter(
+        (line): line is StoredDeptCartLine =>
+          Boolean(line) &&
+          typeof line === 'object' &&
+          typeof (line as StoredDeptCartLine).email === 'string' &&
+          typeof (line as StoredDeptCartLine).goodsId === 'string',
+      )
+      .map((line) => ({
+        email: line.email.toLowerCase(),
+        goodsId: line.goodsId,
+        amount: Math.max(0.01, Number(line.amount) || 1),
+        name: line.name || 'Item',
+        unit: line.unit || 'pcs',
+        cartId: line.cartId,
+      }))
+      .filter((line) => line.goodsId.startsWith('rec'));
+  } catch {
+    return [];
+  }
+}
+
+function saveDeptPreCartBackup(lines: StoredDeptCartLine[]) {
+  try {
+    localStorage.setItem(DEPT_PRE_CART_STORAGE_KEY, JSON.stringify(lines));
+  } catch {
+    // ignore quota / private mode
+  }
+}
 
 function loadShopCart(): ShopCartLine[] {
   try {
@@ -641,7 +688,8 @@ export function InventoryProvider({ children }: { children: ReactNode }) {
       ]);
       setOrders(mapAirtableOrders(orderData.records));
       setSales(mapSales(salesData.records));
-      setCartRecords(mapCart(cartData.records));
+      let mappedCart = mapCart(cartData.records);
+      setCartRecords(mappedCart);
       setAirtableCounts((prev) => ({
         ...prev,
         orders: orderData.count,
@@ -655,15 +703,77 @@ export function InventoryProvider({ children }: { children: ReactNode }) {
       const goodsById = new Map(mappedGoods.map((g) => [g.id, g]));
       setInventory(mappedGoods);
       setRecipes(mapRecipes(recipeData.records));
-      setCartRecords((prev) =>
-        prev.map((c) => {
-          if (c.ingredientId && goodsById.has(c.ingredientId)) {
-            const g = goodsById.get(c.ingredientId)!;
-            return { ...c, name: g.name, unit: c.unit || g.unit };
-          }
-          return c;
-        }),
+      mappedCart = mappedCart.map((c) => {
+        if (c.ingredientId && goodsById.has(c.ingredientId)) {
+          const g = goodsById.get(c.ingredientId)!;
+          return { ...c, name: g.name, unit: c.unit || g.unit };
+        }
+        return c;
+      });
+      setCartRecords(mappedCart);
+
+      // Persist open Pre-Cart to localStorage; restore any missing lines into Airtable
+      const openPreCart = mappedCart.filter((c) => !c.orderFromMw && c.ingredientId);
+      const backupFromServer: StoredDeptCartLine[] = openPreCart
+        .filter((c) => c.emailUser && c.ingredientId)
+        .map((c) => ({
+          email: String(c.emailUser).toLowerCase(),
+          goodsId: c.ingredientId!,
+          amount: c.amount || 1,
+          name: c.name,
+          unit: c.unit || 'pcs',
+          cartId: c.id,
+        }));
+      const previousBackup = loadDeptPreCartBackup();
+      const serverKeys = new Set(
+        backupFromServer.map((l) => `${l.email}::${l.goodsId}`),
       );
+      const missing = previousBackup.filter(
+        (l) => l.email && l.goodsId && !serverKeys.has(`${l.email}::${l.goodsId}`),
+      );
+      saveDeptPreCartBackup([
+        ...backupFromServer,
+        ...missing,
+      ]);
+      if (missing.length) {
+        for (const line of missing) {
+          try {
+            await workflow.addToCart({
+              goodsId: line.goodsId,
+              amount: line.amount,
+              email: line.email,
+            });
+          } catch {
+            // keep in localStorage for next refresh
+          }
+        }
+        try {
+          const again = await fetchCart();
+          const remapped = mapCart(again.records).map((c) => {
+            if (c.ingredientId && goodsById.has(c.ingredientId)) {
+              const g = goodsById.get(c.ingredientId)!;
+              return { ...c, name: g.name, unit: c.unit || g.unit };
+            }
+            return c;
+          });
+          setCartRecords(remapped);
+          saveDeptPreCartBackup(
+            remapped
+              .filter((c) => !c.orderFromMw && c.emailUser && c.ingredientId)
+              .map((c) => ({
+                email: String(c.emailUser).toLowerCase(),
+                goodsId: c.ingredientId!,
+                amount: c.amount || 1,
+                name: c.name,
+                unit: c.unit || 'pcs',
+                cartId: c.id,
+              })),
+          );
+        } catch {
+          // ignore
+        }
+      }
+
       setAirtableCounts((prev) => ({
         ...prev,
         goods: goods.count,
@@ -734,36 +844,14 @@ export function InventoryProvider({ children }: { children: ReactNode }) {
   );
 
   const preCartLines = useCallback(
-    (email?: string | null, roleId?: RoleId | null) => {
+    (email?: string | null, _roleId?: RoleId | null) => {
       return cartRecords.filter((c) => {
         if (c.orderFromMw) return false;
-        if (email && c.emailUser && c.emailUser.toLowerCase() !== email.toLowerCase()) {
-          // also allow role match
-          if (roleId && c.roleFromUser) {
-            const roleMap: Record<string, string> = {
-              kitchen: 'Kitchen',
-              bar: 'Bar',
-              hotel: 'Hotel',
-              office: 'Office',
-              cafe: 'Cafe',
-              spa: 'Spa',
-              manager: 'Manager',
-              warehouse: 'Warehouse',
-            };
-            const label = roleMap[roleId] || roleId;
-            if (!c.roleFromUser.toLowerCase().includes(label.toLowerCase())) return false;
-          } else if (email) {
-            return c.emailUser?.toLowerCase() === email.toLowerCase();
-          }
-        }
-        return true;
-      }).filter((c) => {
-        if (!email) return !c.orderFromMw;
-        return (
-          !c.orderFromMw &&
-          (c.emailUser?.toLowerCase() === email.toLowerCase() ||
-            !c.emailUser)
-        );
+        if (!email) return true;
+        const em = email.toLowerCase();
+        // Prefer owner email; also keep lines still missing Email user (just created)
+        if (!c.emailUser) return true;
+        return c.emailUser.toLowerCase() === em;
       });
     },
     [cartRecords],
@@ -852,7 +940,34 @@ export function InventoryProvider({ children }: { children: ReactNode }) {
       updateShopCartAmount,
       removeFromShopCart,
       clearShopCart,
-      addToCartRemote: (opts) => runAndRefresh(() => workflow.addToCart(opts)),
+      addToCartRemote: (opts) =>
+        runAndRefresh(async () => {
+          await workflow.addToCart(opts);
+          const email = String(opts.email || '').toLowerCase();
+          const goodsId = String(opts.goodsId || '');
+          if (!email || !goodsId.startsWith('rec')) return;
+          const goods = inventory.find((g) => g.id === goodsId);
+          const amount = Math.max(0.01, Number(opts.amount) || 1);
+          const prev = loadDeptPreCartBackup();
+          const idx = prev.findIndex((l) => l.email === email && l.goodsId === goodsId);
+          if (idx >= 0) {
+            prev[idx] = {
+              ...prev[idx],
+              amount: prev[idx].amount + amount,
+              name: goods?.name || prev[idx].name,
+              unit: goods?.unit || prev[idx].unit,
+            };
+          } else {
+            prev.push({
+              email,
+              goodsId,
+              amount,
+              name: goods?.name || 'Item',
+              unit: goods?.unit || 'pcs',
+            });
+          }
+          saveDeptPreCartBackup(prev);
+        }),
       orderFromWh: (cartIds, email) =>
         runAndRefresh(() => workflow.orderFromWh({ cartIds, email })),
       aggregateRequests: (cartIds) => runAndRefresh(() => workflow.aggregate({ cartIds })),
