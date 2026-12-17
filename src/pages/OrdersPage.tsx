@@ -1,44 +1,21 @@
 import { Fragment, useMemo, useState } from 'react';
 import { ChevronDown, ChevronRight } from 'lucide-react';
-import {
-  AIRTABLE_ROLE_MAP,
-  isActiveShopStatus,
-  isHistoryShopStatus,
-} from '../data/airtableMaps';
+import { isActiveShopStatus, isHistoryShopStatus } from '../data/airtableMaps';
 import { useAuth } from '../context/AuthContext';
 import { useInventory } from '../context/InventoryContext';
 import { useLanguage } from '../context/LanguageContext';
 import { ConfirmDialog } from '../components/ConfirmDialog';
 import { PageHeader, EmptyState } from '../components/PageHeader';
-import { formatOrderDateTime, hasMessage } from '../components/StatusBadge';
+import {
+  StatusBadge,
+  formatOrderDateTime,
+  hasMessage,
+} from '../components/StatusBadge';
 import type { MessageKey } from '../i18n/translations';
-import type { RoleId } from '../types';
+import type { OrderStatus } from '../types';
 import { formatMad } from '../utils/formatMoney';
-import { departmentFromRoleLabel } from '../utils/groupWhRequests';
 import { groupShopOrders, type OrderGroup } from '../utils/groupOrders';
-
-/** Show Kitchen / Manager / Cafe — not the requester email. */
-function orderedByLabel(
-  roleFromUser: string | undefined,
-  t: (key: MessageKey) => string,
-): string {
-  const raw = roleFromUser?.trim();
-  if (!raw) return '—';
-
-  const mapped = (AIRTABLE_ROLE_MAP[raw] ||
-    Object.entries(AIRTABLE_ROLE_MAP).find(([label]) =>
-      raw.toLowerCase().includes(label.toLowerCase()),
-    )?.[1]) as RoleId | undefined;
-  if (mapped) {
-    const roleKey = `role.${mapped}` as MessageKey;
-    if (hasMessage(roleKey)) return t(roleKey);
-  }
-
-  const dept = departmentFromRoleLabel(raw);
-  if (dept) return t(`dept.${dept}` as MessageKey);
-
-  return raw.replace(/\s*user$/i, '').trim() || raw;
-}
+import { orderedByLabel } from '../utils/orderedBy';
 
 type Mode =
   | 'active-internal'
@@ -135,8 +112,10 @@ export function OrdersPage({ mode }: { mode: Mode }) {
 
   const groups = useMemo(() => groupShopOrders(list), [list]);
 
+  const isHistory = mode === 'history-shop';
+
   const canEdit =
-    mode !== 'history-shop' &&
+    !isHistory &&
     mode !== 'courier' &&
     (role?.id === 'manager' ||
       role?.id === 'warehouse' ||
@@ -144,6 +123,9 @@ export function OrdersPage({ mode }: { mode: Mode }) {
 
   const canCorrectQty =
     canEdit && (mode === 'active-shop' || mode === 'active-warehouse');
+
+  /** toggle + date + positions + orderedBy + price [+ status on history] [+ actions when editable] */
+  const tableColCount = 5 + (isHistory ? 1 : 0) + (canEdit ? 1 : 0);
 
   const run = async (fn: () => Promise<void>, ok: string) => {
     setBusy(true);
@@ -315,15 +297,24 @@ export function OrdersPage({ mode }: { mode: Mode }) {
                 <th>{t('common.orderDate')}</th>
                 <th>{t('common.positions')}</th>
                 <th>{t('common.orderedBy')}</th>
+                {isHistory && <th>{t('common.status')}</th>}
                 <th>{t('common.price')}</th>
-                <th />
+                {canEdit && <th />}
               </tr>
             </thead>
             <tbody>
               {groups.map((group) => {
                 const open = expandedId === group.id;
                 const correcting = correctingId === group.id;
-                const orderedBy = orderedByLabel(group.roleFromUser, t);
+                const orderedBy = orderedByLabel(
+                  {
+                    roleFromUser: group.roleFromUser,
+                    emailUser: group.emailUser,
+                    requestedBy: group.requestedBy,
+                  },
+                  t,
+                  hasMessage,
+                );
                 return (
                   <Fragment key={group.id}>
                     <tr
@@ -344,64 +335,86 @@ export function OrdersPage({ mode }: { mode: Mode }) {
                       <td>
                         <span className="chip orders-dept-chip">{orderedBy}</span>
                       </td>
+                      {isHistory && (
+                        <td className="orders-status-cell">
+                          {group.statusMixed ? (
+                            <span className="badge badge-mixed">
+                              {t('common.mixedStatus')}
+                            </span>
+                          ) : (
+                            <StatusBadge status={group.status as OrderStatus} />
+                          )}
+                        </td>
+                      )}
                       <td>
                         {group.totalPrice > 0 ? formatMad(group.totalPrice) : '—'}
                       </td>
-                      <td
-                        className="btn-row"
-                        onClick={(e) => e.stopPropagation()}
-                      >
-                        {canEdit && group.recordIds.length > 0 && (
-                          <>
-                            {canCorrectQty && (
+                      {canEdit && (
+                        <td onClick={(e) => e.stopPropagation()}>
+                          {group.recordIds.length > 0 && (
+                            <div className="btn-row">
+                              {canCorrectQty && (
+                                <button
+                                  type="button"
+                                  className={`btn btn-ghost${correcting ? ' is-active' : ''}`}
+                                  disabled={busy}
+                                  onClick={() =>
+                                    correcting
+                                      ? cancelCorrectQuantities(group)
+                                      : startCorrectQuantities(group)
+                                  }
+                                >
+                                  {correcting
+                                    ? t('common.cancelCorrect')
+                                    : t('common.correctQuantities')}
+                                </button>
+                              )}
                               <button
                                 type="button"
-                                className={`btn btn-ghost${correcting ? ' is-active' : ''}`}
+                                className="btn btn-ghost"
+                                disabled={busy}
+                                onClick={() => requestDeleteGroup(group)}
+                              >
+                                {t('common.deleteOrder')}
+                              </button>
+                              <button
+                                type="button"
+                                className="btn btn-primary"
                                 disabled={busy}
                                 onClick={() =>
-                                  correcting
-                                    ? cancelCorrectQuantities(group)
-                                    : startCorrectQuantities(group)
+                                  setGroupStatus(group, 'Received', 'common.received')
                                 }
                               >
                                 {correcting
-                                  ? t('common.cancelCorrect')
-                                  : t('common.correctQuantities')}
+                                  ? t('common.confirmReceived')
+                                  : t('common.received')}
                               </button>
-                            )}
-                            <button
-                              type="button"
-                              className="btn btn-ghost"
-                              disabled={busy}
-                              onClick={() => requestDeleteGroup(group)}
-                            >
-                              {t('common.deleteOrder')}
-                            </button>
-                            <button
-                              type="button"
-                              className="btn btn-primary"
-                              disabled={busy}
-                              onClick={() =>
-                                setGroupStatus(group, 'Received', 'common.received')
-                              }
-                            >
-                              {correcting
-                                ? t('common.confirmReceived')
-                                : t('common.received')}
-                            </button>
-                          </>
-                        )}
-                      </td>
+                            </div>
+                          )}
+                        </td>
+                      )}
                     </tr>
                     {open && (
                       <tr className="orders-detail-row">
-                        <td colSpan={6}>
+                        <td colSpan={tableColCount}>
                           <div className="orders-detail-panel">
                             <div className="orders-detail-meta muted">
                               <span>
                                 {t('common.orderedBy')}:{' '}
                                 <span className="chip orders-dept-chip">{orderedBy}</span>
                               </span>
+                              {isHistory && (
+                                <span>
+                                  {t('common.status')}:{' '}
+                                  {group.statusMixed ? (
+                                    t('common.mixedStatus')
+                                  ) : (
+                                    <StatusBadge
+                                      status={group.status as OrderStatus}
+                                    />
+                                  )}
+                                </span>
+                              )}
                               <span>
                                 {t('common.positions')}: {group.positionCount}
                               </span>

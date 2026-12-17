@@ -407,6 +407,9 @@ function mapCart(records: AirtableRecord[]): CartRecord[] {
       toOrder: Boolean(r['To order']),
       emailUser: firstValue(r['Email user']) || firstValue(r['Email (from User)']),
       roleFromUser: firstValue(r['Role (from User)']),
+      warehouseTypes: asStringArray(
+        r['Warehouse type (from Ingredient)'] ?? r['Warehouse type'],
+      ),
       warehouseEmail: firstValue(r['Warehouse email']),
       courierEmail: firstValue(r['Courier email']),
       managerEmail: firstValue(r['Manager email']),

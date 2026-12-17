@@ -1,9 +1,18 @@
-import type { CartRecord, DepartmentId } from '../types';
+import { DEFAULT_ROLE_EMAILS } from '../context/AuthContext';
+import type { CartRecord, DepartmentId, RoleId } from '../types';
 
 /** Same window as Shopping Active Orders — sequential Cart creates per dept submit. */
 const CLUSTER_WINDOW_MS = 90_000;
 
 const DEPT_IDS: DepartmentId[] = ['kitchen', 'bar', 'office', 'hotel', 'cafe', 'spa'];
+
+/** Roles that are not delivery destinations for WH requests. */
+const NON_DEPT_ROLES = new Set([
+  'manager',
+  'warehouse',
+  'stock-control',
+  'courier',
+]);
 
 export type WhRequestLine = CartRecord & {
   department?: DepartmentId;
@@ -39,7 +48,7 @@ function timeMs(iso?: string): number {
 
 /**
  * Map Cart "Role (from User)" / role labels → destination department.
- * Applies to all 6 ordering departments (kitchen, bar, office, hotel, cafe, spa).
+ * Only the 6 ordering departments — never Manager / Warehouse / etc.
  */
 export function departmentFromRoleLabel(roleLabel?: string | null): DepartmentId | undefined {
   if (!roleLabel) return undefined;
@@ -50,8 +59,45 @@ export function departmentFromRoleLabel(roleLabel?: string | null): DepartmentId
   return undefined;
 }
 
+function departmentFromEmail(email?: string | null): DepartmentId | undefined {
+  const em = email?.trim().toLowerCase();
+  if (!em) return undefined;
+  for (const [roleId, known] of Object.entries(DEFAULT_ROLE_EMAILS)) {
+    if (known.toLowerCase() !== em) continue;
+    if (NON_DEPT_ROLES.has(roleId)) return undefined;
+    if ((DEPT_IDS as string[]).includes(roleId)) return roleId as DepartmentId;
+  }
+  return undefined;
+}
+
+function departmentFromWarehouseTypes(
+  types?: string[] | null,
+): DepartmentId | undefined {
+  if (!types?.length) return undefined;
+  for (const wt of types) {
+    const hit = departmentFromRoleLabel(String(wt));
+    if (hit) return hit;
+  }
+  return undefined;
+}
+
+/**
+ * Destination department for a WH request line.
+ * Prefer requester dept role/email; fall back to ingredient warehouse type.
+ * Never returns Manager / Warehouse / Stock Control / Courier.
+ */
 export function destinationDepartment(line: CartRecord): DepartmentId | undefined {
-  return departmentFromRoleLabel(line.roleFromUser);
+  return (
+    departmentFromRoleLabel(line.roleFromUser) ||
+    departmentFromEmail(line.emailUser) ||
+    departmentFromEmail(line.requestedBy) ||
+    departmentFromWarehouseTypes(line.warehouseTypes)
+  );
+}
+
+/** True if this RoleId is a department that can receive WH deliveries. */
+export function isOrderingDepartment(roleId?: RoleId | string | null): boolean {
+  return Boolean(roleId && (DEPT_IDS as string[]).includes(roleId));
 }
 
 function clusterLines(lines: CartRecord[]): CartRecord[][] {

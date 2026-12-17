@@ -1454,6 +1454,12 @@ a {
   display: flex;
   gap: 10px;
   flex-wrap: wrap;
+  align-items: center;
+}
+
+/* Never put .btn-row directly on <td> — flex breaks table row borders. */
+td.btn-row {
+  display: table-cell;
 }
 
 .icon-btn {

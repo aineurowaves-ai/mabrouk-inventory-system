@@ -20,13 +20,12 @@ function clampIssued(value: number): number {
   return value;
 }
 
+/** Deliver to / Ordered by for WH requests — department only, never Manager etc. */
 function deptLabel(
   dept: DepartmentId | undefined,
-  roleFromUser: string | undefined,
   t: (key: MessageKey) => string,
 ): string {
   if (dept) return t(`dept.${dept}` as MessageKey);
-  if (roleFromUser) return roleFromUser;
   return '—';
 }
 
@@ -63,7 +62,26 @@ export function RequestsPage() {
     [requestHistoryLines, role, email],
   );
   const list = isHistory ? historyList : activeList;
-  const groups = useMemo(() => groupWhRequests(list), [list]);
+
+  /** Fill missing warehouse types from catalogue so Deliver to resolves to a dept. */
+  const listForGrouping = useMemo(() => {
+    const byGoods = new Map(
+      inventory
+        .filter((g) => g.id)
+        .map((g) => [g.id, g.warehouseTypes || []] as const),
+    );
+    return list.map((line) => {
+      if (line.warehouseTypes?.length || !line.ingredientId) return line;
+      const types = byGoods.get(line.ingredientId);
+      if (!types?.length) return line;
+      return { ...line, warehouseTypes: types };
+    });
+  }, [list, inventory]);
+
+  const groups = useMemo(
+    () => groupWhRequests(listForGrouping),
+    [listForGrouping],
+  );
 
   const canAct =
     !isHistory &&
@@ -374,8 +392,9 @@ export function RequestsPage() {
               {groups.map((group) => {
                 const open = expandedId === group.id;
                 const correcting = correctingId === group.id;
-                const dest = deptLabel(group.department, group.roleFromUser, t);
-                const orderedBy = dest !== '—' ? dest : '—';
+                const dest = deptLabel(group.department, t);
+                // Same department that placed the WH request (Kitchen, Cafe, …)
+                const orderedBy = dest;
                 return (
                   <Fragment key={group.id}>
                     <tr
@@ -401,48 +420,47 @@ export function RequestsPage() {
                       <td>
                         <span className="chip orders-dept-chip">{orderedBy}</span>
                       </td>
-                      <td
-                        className="btn-row"
-                        onClick={(e) => e.stopPropagation()}
-                      >
-                        {canCorrectQty && group.recordIds.length > 0 && (
-                          <>
-                            <button
-                              type="button"
-                              className={`btn btn-ghost${correcting ? ' is-active' : ''}`}
-                              disabled={busy}
-                              onClick={() =>
-                                correcting
-                                  ? cancelCorrectQuantities(group)
-                                  : startCorrectQuantities(group)
-                              }
-                            >
-                              {correcting
-                                ? t('common.cancelCorrect')
-                                : t('common.correctIssued')}
-                            </button>
+                      <td onClick={(e) => e.stopPropagation()}>
+                        <div className="btn-row">
+                          {canCorrectQty && group.recordIds.length > 0 && (
+                            <>
+                              <button
+                                type="button"
+                                className={`btn btn-ghost${correcting ? ' is-active' : ''}`}
+                                disabled={busy}
+                                onClick={() =>
+                                  correcting
+                                    ? cancelCorrectQuantities(group)
+                                    : startCorrectQuantities(group)
+                                }
+                              >
+                                {correcting
+                                  ? t('common.cancelCorrect')
+                                  : t('common.correctIssued')}
+                              </button>
+                              <button
+                                type="button"
+                                className="btn btn-primary"
+                                disabled={busy}
+                                onClick={() => fulfillGroup(group, 'accept')}
+                              >
+                                {correcting
+                                  ? t('common.confirmIssue')
+                                  : t('common.acceptOrder')}
+                              </button>
+                            </>
+                          )}
+                          {isCourier && !isHistory && group.recordIds.length > 0 && (
                             <button
                               type="button"
                               className="btn btn-primary"
                               disabled={busy}
-                              onClick={() => fulfillGroup(group, 'accept')}
+                              onClick={() => fulfillGroup(group, 'move')}
                             >
-                              {correcting
-                                ? t('common.confirmIssue')
-                                : t('common.acceptOrder')}
+                              {t('common.confirmMove')}
                             </button>
-                          </>
-                        )}
-                        {isCourier && !isHistory && group.recordIds.length > 0 && (
-                          <button
-                            type="button"
-                            className="btn btn-primary"
-                            disabled={busy}
-                            onClick={() => fulfillGroup(group, 'move')}
-                          >
-                            {t('common.confirmMove')}
-                          </button>
-                        )}
+                          )}
+                        </div>
                       </td>
                     </tr>
                     {open && (
@@ -562,23 +580,22 @@ export function RequestsPage() {
                                         </td>
                                       )}
                                       {canAct && (
-                                        <td
-                                          className="btn-row"
-                                          onClick={(e) => e.stopPropagation()}
-                                        >
-                                          <button
-                                            type="button"
-                                            className="btn btn-ghost"
-                                            disabled={busy}
-                                            onClick={() =>
-                                              void run(
-                                                () => declineRequest(line.id),
-                                                t('common.declined'),
-                                              )
-                                            }
-                                          >
-                                            {t('common.decline')}
-                                          </button>
+                                        <td onClick={(e) => e.stopPropagation()}>
+                                          <div className="btn-row">
+                                            <button
+                                              type="button"
+                                              className="btn btn-ghost"
+                                              disabled={busy}
+                                              onClick={() =>
+                                                void run(
+                                                  () => declineRequest(line.id),
+                                                  t('common.declined'),
+                                                )
+                                              }
+                                            >
+                                              {t('common.decline')}
+                                            </button>
+                                          </div>
                                         </td>
                                       )}
                                     </tr>

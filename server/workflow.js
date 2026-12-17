@@ -386,14 +386,16 @@ export async function addToCart({ goodsId, amount, email, userId }) {
 /** Pre-Cart bulk: set Order from MW = Ordered from WH */
 export async function orderFromWh({ cartIds, email }) {
   if (!Array.isArray(cartIds) || !cartIds.length) throw new Error('cartIds required');
+  void email;
   // Do NOT set Cart "To order" here — that Softr flag meant "add to next shop
   // purchase". Restocks go to the Shopping cart (addToShopCart) when WH stock
   // hits 0 on Accept, not onto Active Orders as Order rows.
+  // Do NOT rewrite Email user / staff emails — keep the department requester
+  // who created the Pre-Cart (otherwise Deliver to becomes Manager/Warehouse).
   const updates = cartIds.map((id) => ({
     id,
     fields: {
       'Order from MW': ORDER_FROM_MW.ORDERED,
-      ...cartStaffFields(email),
     },
   }));
   const updated = await updateRecords(TABLES.Cart, updates);
@@ -707,16 +709,38 @@ function buildShopOrderFields({ goodsId, amount, email, price, name, userId }) {
   return fields;
 }
 
+/** Prefer linked User for Role (from User); fall back to staff email for known roles. */
+async function resolveShopOrderUser(email, role) {
+  let user = await findUserByEmail(email);
+  if (user?.id) return { user, email: email || undefined };
+  const fallbackEmail =
+    role === 'manager'
+      ? STAFF_EMAILS.manager
+      : role === 'warehouse'
+        ? STAFF_EMAILS.warehouse
+        : role === 'stock-control'
+          ? STAFF_EMAILS.stockControl
+          : null;
+  if (fallbackEmail && fallbackEmail !== email) {
+    user = await findUserByEmail(fallbackEmail);
+  }
+  return {
+    user,
+    // Keep the real login email on the order when present so UI can map role.
+    email: email || fallbackEmail || undefined,
+  };
+}
+
 export async function createShopOrder({ goodsId, amount, email, role, price, name }) {
   if (!goodsId) throw new Error('goodsId required');
-  const user = await findUserByEmail(email);
+  const resolved = await resolveShopOrderUser(email, role);
   const fields = buildShopOrderFields({
     goodsId,
     amount,
-    email,
+    email: resolved.email,
     price,
     name,
-    userId: user?.id,
+    userId: resolved.user?.id,
   });
 
   // Do not write All_goods "Add to cart (manager)" — Softr automations on that
@@ -743,16 +767,16 @@ export async function createShopOrder({ goodsId, amount, email, role, price, nam
 /** Create all cart lines in one Airtable batch so they share nearly identical created times. */
 export async function createShopOrders({ lines, email, role }) {
   if (!Array.isArray(lines) || !lines.length) throw new Error('lines required');
-  const user = await findUserByEmail(email);
+  const resolved = await resolveShopOrderUser(email, role);
   const records = lines.map((line) => {
     if (!line?.goodsId) throw new Error('goodsId required');
     return buildShopOrderFields({
       goodsId: line.goodsId,
       amount: line.amount,
-      email,
+      email: resolved.email,
       price: line.price,
       name: line.name,
-      userId: user?.id,
+      userId: resolved.user?.id,
     });
   });
 

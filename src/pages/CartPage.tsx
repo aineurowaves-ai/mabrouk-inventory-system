@@ -113,23 +113,25 @@ export function CartPage() {
                   <td>{line.maxStorage || '—'}</td>
                   <td>{line.emailUser || '—'}</td>
                   <td>{line.createdAt ? formatDate(line.createdAt, lang) : '—'}</td>
-                  <td className="btn-row">
-                    <button
-                      type="button"
-                      className="btn btn-secondary"
-                      disabled={busy}
-                      onClick={() => void orderOne(line.id)}
-                    >
-                      {t('common.order')}
-                    </button>
-                    <button
-                      type="button"
-                      className="icon-btn"
-                      aria-label={t('common.delete')}
-                      onClick={() => void deleteCartLines([line.id])}
-                    >
-                      <Trash2 size={16} />
-                    </button>
+                  <td>
+                    <div className="btn-row">
+                      <button
+                        type="button"
+                        className="btn btn-secondary"
+                        disabled={busy}
+                        onClick={() => void orderOne(line.id)}
+                      >
+                        {t('common.order')}
+                      </button>
+                      <button
+                        type="button"
+                        className="icon-btn"
+                        aria-label={t('common.delete')}
+                        onClick={() => void deleteCartLines([line.id])}
+                      >
+                        <Trash2 size={16} />
+                      </button>
+                    </div>
                   </td>
                 </tr>
               ))}

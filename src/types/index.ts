@@ -140,6 +140,8 @@ export interface CartRecord {
   requestedBy?: string;
   emailUser?: string;
   roleFromUser?: string;
+  /** Lookup Warehouse type (from Ingredient) — fallback for Deliver to */
+  warehouseTypes?: string[];
   warehouseEmail?: string;
   courierEmail?: string;
   managerEmail?: string;
