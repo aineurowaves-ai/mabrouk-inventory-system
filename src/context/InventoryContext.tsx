@@ -320,7 +320,11 @@ function mapRecipes(records: AirtableRecord[]): Recipe[] {
     group: firstValue(r['Recipe group']),
     price: asNumber(r.Price),
     singleOrRecipe: firstValue(r['Single/Multiple']) || undefined,
-    warehouseTypes: asStringArray(r['Warehouse type'] ?? r.Warehouse),
+    warehouseTypes: asStringArray(
+      r['Warehouse type'] ??
+        r['Warehouse type (from Ingredient) (from Receip_Ingredients)'] ??
+        r.Warehouse,
+    ),
     imageUrl: (() => {
       const cover = r['Cover media'] ?? r.Image;
       if (Array.isArray(cover) && cover[0] && typeof cover[0] === 'object' && 'url' in (cover[0] as object)) {

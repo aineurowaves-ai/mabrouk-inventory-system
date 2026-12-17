@@ -1,9 +1,11 @@
 /**
  * Airtable mutations for Mabrouk UI.
  * When AIRTABLE_AUTOMATIONS=true: Softr-style trigger fields for Writeoff /
- * Manual update / Sales / shop Received — Automations own those side-effects.
- * WH Requests Accept/Move always apply Inventory + dept stock + logs in-app
- * (Automations do not reliably cover that path; see applyWhIssueSideEffects).
+ * Manual update / shop Received — Automations own those side-effects.
+ * WH Requests Accept/Move and Sales confirm always apply stock + logs in-app
+ * (dept Amount / Amount In Bar are rollups over Logs_*; see applyWhIssueSideEffects
+ * and applySalesConsumptionSideEffects). Disable any Airtable automation that also
+ * debits dept stock on Sales Status=Confirmed to avoid double consumption.
  */
 import {
   TABLES,
@@ -142,12 +144,35 @@ function readDeptQty(record, dept) {
   return 0;
 }
 
+/** Cache dept table scans: dept → records[] (shared across WH issue + sales). */
+const _deptStockCache = new Map();
+
+async function loadDeptStock(dept) {
+  if (_deptStockCache.has(dept)) return _deptStockCache.get(dept);
+  const table = DEPT_STOCK_TABLE[dept];
+  if (!table) return [];
+  const rows = await listAllRecords(table, { maxRecords: 2000, pageDelayMs: 40 });
+  _deptStockCache.set(dept, rows);
+  return rows;
+}
+
+/** Ensure a Kitchen/Bar/… row linked to All_goods exists; Amount comes from logs. */
+async function ensureDeptStockRow(dept, goodsId) {
+  const stockRows = await loadDeptStock(dept);
+  const match = stockRows.find((s) => firstLinkedId(s.Name) === goodsId);
+  if (match) return match;
+  const [created] = await createRecords(DEPT_STOCK_TABLE[dept], [{ Name: [goodsId] }]);
+  stockRows.push(created);
+  return created;
+}
+
 /**
  * Reliable WH → dept fulfillment (Accept / Move).
  *
  * Airtable truth model (sandbox / Softr base):
  * - All_goods.Inventory = ROLLUP of Logs_General "Amount change" (not writable)
  * - Kitchen/Bar/….Amount = ROLLUP of Logs_*.Amount via "{Dept} ID" link (not writable)
+ * - Dept rollup is a plain SUM of Logs_*.Amount → inbound positive, Consumption/Writeoff negative.
  * - So stock moves ONLY by creating log rows — never by PATCHing Amount/Inventory.
  *
  * We do NOT set "Get from main WH" (receive trigger; would double-count with Automations).
@@ -155,28 +180,7 @@ function readDeptQty(record, dept) {
 async function applyWhIssueSideEffects(cartLines, { department: fallbackDept } = {}) {
   if (!Array.isArray(cartLines) || !cartLines.length) return { shortfalls: [] };
 
-  /** Cache dept table scans: dept → records[] */
-  const stockCache = new Map();
   const shortfalls = [];
-
-  async function loadDeptStock(dept) {
-    if (stockCache.has(dept)) return stockCache.get(dept);
-    const table = DEPT_STOCK_TABLE[dept];
-    if (!table) return [];
-    const rows = await listAllRecords(table, { maxRecords: 2000, pageDelayMs: 40 });
-    stockCache.set(dept, rows);
-    return rows;
-  }
-
-  /** Ensure a Kitchen/Bar/… row linked to All_goods exists; Amount comes from logs. */
-  async function ensureDeptStockRow(dept, goodsId) {
-    const stockRows = await loadDeptStock(dept);
-    let match = stockRows.find((s) => firstLinkedId(s.Name) === goodsId);
-    if (match) return match;
-    const [created] = await createRecords(DEPT_STOCK_TABLE[dept], [{ Name: [goodsId] }]);
-    stockRows.push(created);
-    return created;
-  }
 
   for (const line of cartLines) {
     const goodsId = firstLinkedId(line.Ingredient);
@@ -848,7 +852,7 @@ export async function writeoff({ department, recordId, amount, note, goodsId }) 
       try {
         await createRecords(logTable, [
           {
-            Amount: qty,
+            Amount: -Math.abs(qty),
             Note: note || 'Writeoff',
             Movement_type: 'Writeoff',
           },
@@ -926,7 +930,7 @@ export async function hotelConsumption({ recordId, amount }) {
     try {
       await createRecords(TABLES.Logs_Hotel, [
         {
-          Amount: qty,
+          Amount: -Math.abs(qty),
           Note: 'Consumption',
           Movement_type: 'Consumption',
         },
@@ -1132,7 +1136,8 @@ export async function deleteSalesDraft({ salesId }) {
 }
 
 /**
- * Submit sales drafts (Status=Created) → mark Confirmed and create Cart consumption lines from BOM.
+ * Submit sales drafts (Status=Created) → mark Confirmed and debit selling-dept stock
+ * from expanded BOM (ingredients + nested sub-recipes) via Logs_* Consumption.
  * Prefer explicit saleIds from the UI cart so Kitchen/Bar don't confirm each other's drafts.
  */
 export async function salesSubmit({ email, warehouseType, saleIds }) {
@@ -1173,50 +1178,25 @@ export async function salesSubmit({ email, warehouseType, saleIds }) {
     throw new Error('No draft sales to confirm');
   }
 
-  // Softr Submit → Status Confirmed (Automations / Make then consume BOM)
   const updated = await updateRecords(
     TABLES.Sales_history,
     drafts.map((d) => ({ id: d.id, fields: { Status: 'Confirmed' } })),
   );
 
-  const cartLines = [];
-  if (!automationsOn()) {
-    for (const sale of drafts) {
-      const recipeIds = Array.isArray(sale.Recipe) ? sale.Recipe : [];
-      if (!recipeIds.length) continue;
-      const qty = Number(sale.Quantity) || 1;
-      let ingredients = [];
-      try {
-        ingredients = await getRecipeIngredients(recipeIds[0]);
-      } catch {
-        ingredients = [];
-      }
-      for (const ing of ingredients) {
-        const ingredientIds = Array.isArray(ing.Ingredient) ? ing.Ingredient : [];
-        if (!ingredientIds.length) continue;
-        const amount = (Number(ing.Amount) || 0) * qty;
-        if (!amount) continue;
-        try {
-          const [line] = await createRecords(TABLES.Cart, [
-            {
-              Ingredient: [ingredientIds[0]],
-              Amount: amount,
-              Consumption: true,
-              'Order from MW': ORDER_FROM_MW.ORDERED,
-              ...cartStaffFields(email),
-              ...(Array.isArray(sale.User) && sale.User[0] ? { User: [sale.User[0]] } : {}),
-              'Sales history': [sale.id],
-            },
-          ]);
-          cartLines.push(line);
-        } catch {
-          /* skip bad BOM lines */
-        }
-      }
-    }
+  // Always debit selling department stock from BOM (same pattern as WH Accept).
+  // Do not create legacy Cart Consumption lines — those skipped sub-recipes and
+  // could double-fire with Airtable automations.
+  if (automationsOn()) {
+    console.warn(
+      '[workflow] salesSubmit: writing Logs_* Consumption in-app; disable any Airtable automation that also consumes on Sales Confirmed',
+    );
   }
+  const consumption = await applySalesConsumptionSideEffects(drafts, {
+    warehouseType,
+    email,
+  });
 
-  return { updated, cartLines, automations: automationsOn() };
+  return { updated, cartLines: [], consumption, automations: automationsOn() };
 }
 
 /** Slim field set for BOM list reads (skip heavy lookups / formulas). */
@@ -1304,12 +1284,169 @@ export async function getRecipeIngredients(recipeId, linkedIds) {
 const PRODUCT_TYPE_INGREDIENT = 'Ingredient';
 const PRODUCT_TYPE_SUB = 'Sub recipe';
 
+/** Default bar mix-batch yield when Recipe.Note has no Yield:… (Excel batches are 100 cl). */
+const DEFAULT_SUB_YIELD_ML = 1000;
+
 function normalizeProductType(value) {
   const raw = String(value || '').trim().toLowerCase();
   if (raw === 'sub recipe' || raw === 'subrecept' || raw === 'sub-recipe') {
     return PRODUCT_TYPE_SUB;
   }
   return PRODUCT_TYPE_INGREDIENT;
+}
+
+function parseRecipeYieldMl(recipe) {
+  const note = String(recipe?.Note || '');
+  const m = note.match(/yield\s*[:=]?\s*([\d.,]+)\s*(ml|cl|l)?/i);
+  if (m) {
+    let n = Number(String(m[1]).replace(',', '.'));
+    if (!Number.isFinite(n) || n <= 0) return DEFAULT_SUB_YIELD_ML;
+    const u = String(m[2] || 'ml').toLowerCase();
+    if (u === 'cl') n *= 10;
+    if (u === 'l') n *= 1000;
+    return n;
+  }
+  return DEFAULT_SUB_YIELD_ML;
+}
+
+function mergeGoodsAmounts(rows) {
+  const map = new Map();
+  for (const row of rows) {
+    if (!row?.goodsId || !row.amount) continue;
+    map.set(row.goodsId, (map.get(row.goodsId) || 0) + row.amount);
+  }
+  return [...map.entries()].map(([goodsId, amount]) => ({ goodsId, amount }));
+}
+
+/**
+ * Expand a recipe BOM into leaf All_goods lines (amounts already × portions sold).
+ * Sub-recipe pours use Amount subreceipt (ml) vs batch yield (default 1000 ml / 100 cl).
+ */
+export async function expandRecipeBomToGoods(recipeId, multiplier = 1, depth = 0, linkedIds) {
+  if (!recipeId) return [];
+  if (depth > 6) {
+    console.warn(`[workflow] BOM expand depth exceeded for ${recipeId}`);
+    return [];
+  }
+
+  let recipe = null;
+  try {
+    recipe = await getRecord(TABLES.Recipe, recipeId);
+  } catch {
+    recipe = null;
+  }
+
+  const lines = await getRecipeIngredients(
+    recipeId,
+    linkedIds || recipe?.Receip_Ingredients || recipe?.['Receip_Ingredients'],
+  );
+  const out = [];
+
+  for (const line of lines) {
+    const isSub =
+      normalizeProductType(line['Product type']) === PRODUCT_TYPE_SUB ||
+      (Array.isArray(line.Subrecept) && line.Subrecept.length > 0);
+
+    if (isSub) {
+      const subId = firstLinkedId(line.Subrecept);
+      const pourMl = Number(line['Amount subreceipt']) || 0;
+      if (!subId || pourMl <= 0) continue;
+      let subRecipe = null;
+      try {
+        subRecipe = await getRecord(TABLES.Recipe, subId);
+      } catch {
+        continue;
+      }
+      const yieldMl = parseRecipeYieldMl(subRecipe);
+      const scale = (pourMl / yieldMl) * multiplier;
+      if (!scale) continue;
+      const nested = await expandRecipeBomToGoods(
+        subId,
+        scale,
+        depth + 1,
+        subRecipe?.Receip_Ingredients,
+      );
+      out.push(...nested);
+      continue;
+    }
+
+    const goodsId = firstLinkedId(line.Ingredient);
+    const amount = (Number(line.Amount) || 0) * multiplier;
+    if (!goodsId || !amount) continue;
+    out.push({ goodsId, amount });
+  }
+
+  return mergeGoodsAmounts(out);
+}
+
+/**
+ * Debit selling-department stock for confirmed sales.
+ * Logs_*.Amount is signed (Consumption negative) because dept qty is SUM(Amount).
+ */
+async function applySalesConsumptionSideEffects(drafts, { warehouseType, email } = {}) {
+  const fallbackDept = normalizeDeptKey(warehouseType);
+  const consumed = [];
+  const errors = [];
+
+  for (const sale of drafts) {
+    const recipeIds = Array.isArray(sale.Recipe) ? sale.Recipe : [];
+    if (!recipeIds.length) {
+      errors.push({ saleId: sale.id, error: 'no recipe' });
+      continue;
+    }
+
+    const saleWt = Array.isArray(sale['Warehouse type'])
+      ? sale['Warehouse type'][0]
+      : sale['Warehouse type'];
+    // Stock leaves the department that sold (UI warehouseType), not the recipe's home WH.
+    const dept = fallbackDept || normalizeDeptKey(saleWt);
+    if (!dept || !DEPT_LOG_TABLE[dept] || !DEPT_LOG_STOCK_LINK[dept]) {
+      errors.push({ saleId: sale.id, error: `unknown dept for ${warehouseType || saleWt}` });
+      continue;
+    }
+
+    const qty = Number(sale.Quantity) || 1;
+    let goodsLines = [];
+    try {
+      goodsLines = await expandRecipeBomToGoods(recipeIds[0], qty);
+    } catch (err) {
+      errors.push({ saleId: sale.id, error: err?.message || String(err) });
+      continue;
+    }
+
+    if (!goodsLines.length) {
+      errors.push({ saleId: sale.id, error: 'empty BOM after expand' });
+      continue;
+    }
+
+    const logTable = DEPT_LOG_TABLE[dept];
+    const stockLinkField = DEPT_LOG_STOCK_LINK[dept];
+
+    for (const { goodsId, amount } of goodsLines) {
+      const debit = Math.round(Math.abs(Number(amount) || 0) * 1e6) / 1e6;
+      if (!goodsId || !debit) continue;
+      try {
+        const stockRow = await ensureDeptStockRow(dept, goodsId);
+        const fields = {
+          [stockLinkField]: [stockRow.id],
+          Amount: -debit,
+          Movement_type: 'Consumption',
+          Note: `Sale ${sale.id} ×${qty}`,
+        };
+        if (email) fields['Email user'] = email;
+        await createRecords(logTable, [fields]);
+        consumed.push({ saleId: sale.id, goodsId, amount: debit, dept });
+      } catch (err) {
+        console.warn(
+          `[workflow] sales consumption log failed (${dept}/${goodsId}):`,
+          err?.message || err,
+        );
+        errors.push({ saleId: sale.id, goodsId, error: err?.message || String(err) });
+      }
+    }
+  }
+
+  return { consumed, errors };
 }
 
 /** Create a Recipe_Ingredients BOM line (Ingredient or Sub recipe). */

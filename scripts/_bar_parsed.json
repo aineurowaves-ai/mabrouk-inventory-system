@@ -1,0 +1,2320 @@
+{
+  "summary": {
+    "subRecipes": 5,
+    "recipes": 106,
+    "kinds": {
+      "Single": 60,
+      "Recipe": 46
+    },
+    "categories": {
+      "BAR-VIN": 29,
+      "BAR -SPIRITUEUX": 28,
+      "CHAMPAGNE": 6,
+      "BAR – BIÈRES": 5,
+      "BAR–BIÈRES": 1,
+      "BAR-SOFT": 13,
+      "COCKTAILS AVEC ALCOOL": 5,
+      "COCKTAILS SANS ALCOOL": 6,
+      "BOISSON CHAUDE": 8,
+      "SOFT DRINK": 5
+    },
+    "mojito": {
+      "name": "Mojito",
+      "category": "COCKTAILS AVEC ALCOOL",
+      "kind": "Recipe",
+      "price": 120.0,
+      "priceRaw": "120 DH",
+      "ingredients": [
+        {
+          "name": "Santa Cruz",
+          "amount": 6.0,
+          "unit": "cl",
+          "raw": "6 cl"
+        },
+        {
+          "name": "Menthe",
+          "amount": 5.0,
+          "unit": "grams",
+          "raw": "5 g"
+        },
+        {
+          "name": "Citron vert",
+          "amount": 35.0,
+          "unit": "grams",
+          "raw": "35 g"
+        },
+        {
+          "name": "Jus de citron AC",
+          "amount": 3.0,
+          "unit": "cl",
+          "raw": "3 cl"
+        },
+        {
+          "name": "Oulmès 100 cl",
+          "amount": 12.0,
+          "unit": "cl",
+          "raw": "12 cl"
+        },
+        {
+          "name": "Sirop simple",
+          "amount": 1.5,
+          "unit": "cl",
+          "raw": "1,5 cl"
+        }
+      ],
+      "section": "composition"
+    },
+    "emptyBom": [],
+    "noPrice": []
+  },
+  "subRecipes": [
+    {
+      "name": "Sirop simple",
+      "yieldAmount": 100.0,
+      "yieldUnit": "cl",
+      "yieldRaw": "100 Cl",
+      "ingredients": [
+        {
+          "name": "Sucre granulé",
+          "amount": 400.0,
+          "unit": "grams",
+          "raw": "400 g"
+        }
+      ]
+    },
+    {
+      "name": "Jus de citron AC",
+      "yieldAmount": 100.0,
+      "yieldUnit": "cl",
+      "yieldRaw": "100 Cl",
+      "ingredients": [
+        {
+          "name": "Sidi Ali 150 cl",
+          "amount": 88.24,
+          "unit": "cl",
+          "raw": "88,24 cl"
+        },
+        {
+          "name": "Acide citrique",
+          "amount": 37.06,
+          "unit": "grams",
+          "raw": "37,06 g"
+        },
+        {
+          "name": "Citron jaune",
+          "amount": 79.41,
+          "unit": "grams",
+          "raw": "79,41 g"
+        }
+      ]
+    },
+    {
+      "name": "Pina Colada M",
+      "yieldAmount": 100.0,
+      "yieldUnit": "cl",
+      "yieldRaw": "100 Cl",
+      "ingredients": [
+        {
+          "name": "Jus d'ananas",
+          "amount": 67.5,
+          "unit": "cl",
+          "raw": "67,5 cl"
+        },
+        {
+          "name": "Lait de coco",
+          "amount": 20.0,
+          "unit": "cl",
+          "raw": "20 cl"
+        },
+        {
+          "name": "Crème Hulala",
+          "amount": 7.5,
+          "unit": "cl",
+          "raw": "7,5 cl"
+        },
+        {
+          "name": "Sirop de coco",
+          "amount": 5.0,
+          "unit": "cl",
+          "raw": "5 cl"
+        }
+      ]
+    },
+    {
+      "name": "Peach Blossom M",
+      "yieldAmount": 100.0,
+      "yieldUnit": "cl",
+      "yieldRaw": "100 Cl",
+      "ingredients": [
+        {
+          "name": "Jus de pêche",
+          "amount": 32.26,
+          "unit": "cl",
+          "raw": "32,26 cl"
+        },
+        {
+          "name": "Jus de mangue",
+          "amount": 32.26,
+          "unit": "cl",
+          "raw": "32,26 cl"
+        },
+        {
+          "name": "Jus d'ananas",
+          "amount": 32.26,
+          "unit": "cl",
+          "raw": "32,26 cl"
+        },
+        {
+          "name": "Sirop de fruit de passion",
+          "amount": 3.23,
+          "unit": "cl",
+          "raw": "3,23 cl"
+        }
+      ]
+    },
+    {
+      "name": "Sex on the Beach M",
+      "yieldAmount": 100.0,
+      "yieldUnit": "cl",
+      "yieldRaw": "100 Cl",
+      "ingredients": [
+        {
+          "name": "Jus de pêche",
+          "amount": 33.33,
+          "unit": "cl",
+          "raw": "33,33 cl"
+        },
+        {
+          "name": "Jus d'orange",
+          "amount": 33.33,
+          "unit": "cl",
+          "raw": "33,33 cl"
+        },
+        {
+          "name": "Jus de cranberry",
+          "amount": 33.33,
+          "unit": "cl",
+          "raw": "33,33 cl"
+        }
+      ]
+    }
+  ],
+  "recipes": [
+    {
+      "name": "Éclipse Blanc",
+      "category": "BAR-VIN",
+      "kind": "Single",
+      "price": 600.0,
+      "priceRaw": "600 DH",
+      "ingredients": [
+        {
+          "name": "Éclipse Blanc",
+          "amount": 1.0,
+          "unit": "pc",
+          "raw": "1 pièce"
+        }
+      ],
+      "section": "single-transforme"
+    },
+    {
+      "name": "Éclipse Rosé",
+      "category": "BAR-VIN",
+      "kind": "Single",
+      "price": 600.0,
+      "priceRaw": "600 DH",
+      "ingredients": [
+        {
+          "name": "Éclipse Rosé",
+          "amount": 1.0,
+          "unit": "pc",
+          "raw": "1 pièce"
+        }
+      ],
+      "section": "single-transforme"
+    },
+    {
+      "name": "Éclipse Gris",
+      "category": "BAR-VIN",
+      "kind": "Single",
+      "price": 600.0,
+      "priceRaw": "600 DH",
+      "ingredients": [
+        {
+          "name": "Éclipse Gris",
+          "amount": 1.0,
+          "unit": "pc",
+          "raw": "1 pièce"
+        }
+      ],
+      "section": "single-transforme"
+    },
+    {
+      "name": "Sahari Réserve Blanc",
+      "category": "BAR-VIN",
+      "kind": "Single",
+      "price": 390.0,
+      "priceRaw": "390 DH",
+      "ingredients": [
+        {
+          "name": "Sahari Réserve Blanc",
+          "amount": 1.0,
+          "unit": "pc",
+          "raw": "1 pièce"
+        }
+      ],
+      "section": "single-transforme"
+    },
+    {
+      "name": "Sahari Réserve Rosé",
+      "category": "BAR-VIN",
+      "kind": "Single",
+      "price": 390.0,
+      "priceRaw": "390 DH",
+      "ingredients": [
+        {
+          "name": "Sahari Réserve Rosé",
+          "amount": 1.0,
+          "unit": "pc",
+          "raw": "1 pièce"
+        }
+      ],
+      "section": "single-transforme"
+    },
+    {
+      "name": "Sahari Réserve Gris",
+      "category": "BAR-VIN",
+      "kind": "Single",
+      "price": 390.0,
+      "priceRaw": "390 DH",
+      "ingredients": [
+        {
+          "name": "Sahari Réserve Gris",
+          "amount": 1.0,
+          "unit": "pc",
+          "raw": "1 pièce"
+        }
+      ],
+      "section": "single-transforme"
+    },
+    {
+      "name": "Sahari Réserve Rouge",
+      "category": "BAR-VIN",
+      "kind": "Single",
+      "price": 390.0,
+      "priceRaw": "390 DH",
+      "ingredients": [
+        {
+          "name": "Sahari Réserve Rouge",
+          "amount": 1.0,
+          "unit": "pc",
+          "raw": "1 pièce"
+        }
+      ],
+      "section": "single-transforme"
+    },
+    {
+      "name": "Siroua Blanc 1/2",
+      "category": "BAR-VIN",
+      "kind": "Single",
+      "price": 250.0,
+      "priceRaw": "250 DH",
+      "ingredients": [
+        {
+          "name": "Siroua Blanc 1/2",
+          "amount": 1.0,
+          "unit": "pc",
+          "raw": "1 pièce"
+        }
+      ],
+      "section": "single-transforme"
+    },
+    {
+      "name": "Siroua Rouge 1/2",
+      "category": "BAR-VIN",
+      "kind": "Single",
+      "price": 250.0,
+      "priceRaw": "250 DH",
+      "ingredients": [
+        {
+          "name": "Siroua Rouge 1/2",
+          "amount": 1.0,
+          "unit": "pc",
+          "raw": "1 pièce"
+        }
+      ],
+      "section": "single-transforme"
+    },
+    {
+      "name": "Terres Blanches",
+      "category": "BAR-VIN",
+      "kind": "Single",
+      "price": 350.0,
+      "priceRaw": "350 DH",
+      "ingredients": [
+        {
+          "name": "Terres Blanches",
+          "amount": 1.0,
+          "unit": "pc",
+          "raw": "1 pièce"
+        }
+      ],
+      "section": "single-transforme"
+    },
+    {
+      "name": "Terre Rouge",
+      "category": "BAR-VIN",
+      "kind": "Single",
+      "price": 350.0,
+      "priceRaw": "350 DH",
+      "ingredients": [
+        {
+          "name": "Terre Rouge",
+          "amount": 1.0,
+          "unit": "pc",
+          "raw": "1 pièce"
+        }
+      ],
+      "section": "single-transforme"
+    },
+    {
+      "name": "Le Rosé",
+      "category": "BAR-VIN",
+      "kind": "Single",
+      "price": 330.0,
+      "priceRaw": "330 DH",
+      "ingredients": [
+        {
+          "name": "Le Rosé",
+          "amount": 1.0,
+          "unit": "pc",
+          "raw": "1 pièce"
+        }
+      ],
+      "section": "single-transforme"
+    },
+    {
+      "name": "La petite Ferme Blanc",
+      "category": "BAR-VIN",
+      "kind": "Single",
+      "price": 380.0,
+      "priceRaw": "380 DH",
+      "ingredients": [
+        {
+          "name": "La petite Ferme Blanc",
+          "amount": 1.0,
+          "unit": "pc",
+          "raw": "1 pièce"
+        }
+      ],
+      "section": "single-transforme"
+    },
+    {
+      "name": "La petite Ferme Rosé",
+      "category": "BAR-VIN",
+      "kind": "Single",
+      "price": 380.0,
+      "priceRaw": "380 DH",
+      "ingredients": [
+        {
+          "name": "La petite Ferme Rosé",
+          "amount": 1.0,
+          "unit": "pc",
+          "raw": "1 pièce"
+        }
+      ],
+      "section": "single-transforme"
+    },
+    {
+      "name": "La petite Ferme Rouge",
+      "category": "BAR-VIN",
+      "kind": "Single",
+      "price": 380.0,
+      "priceRaw": "380 DH",
+      "ingredients": [
+        {
+          "name": "La petite Ferme Rouge",
+          "amount": 1.0,
+          "unit": "pc",
+          "raw": "1 pièce"
+        }
+      ],
+      "section": "single-transforme"
+    },
+    {
+      "name": "B&G Sauv Blanc",
+      "category": "BAR-VIN",
+      "kind": "Single",
+      "price": 390.0,
+      "priceRaw": "390 DH",
+      "ingredients": [
+        {
+          "name": "B&G Sauv Blanc",
+          "amount": 1.0,
+          "unit": "pc",
+          "raw": "1 pièce"
+        }
+      ],
+      "section": "single-transforme"
+    },
+    {
+      "name": "B&G Sauv Rouge",
+      "category": "BAR-VIN",
+      "kind": "Single",
+      "price": 410.0,
+      "priceRaw": "410 DH",
+      "ingredients": [
+        {
+          "name": "B&G Sauv Rouge",
+          "amount": 1.0,
+          "unit": "pc",
+          "raw": "1 pièce"
+        }
+      ],
+      "section": "single-transforme"
+    },
+    {
+      "name": "B&G Chardonnay Réserve",
+      "category": "BAR-VIN",
+      "kind": "Single",
+      "price": 390.0,
+      "priceRaw": "390 DH",
+      "ingredients": [
+        {
+          "name": "B&G Chardonnay Réserve",
+          "amount": 1.0,
+          "unit": "pc",
+          "raw": "1 pièce"
+        }
+      ],
+      "section": "single-transforme"
+    },
+    {
+      "name": "Lauribert",
+      "category": "BAR-VIN",
+      "kind": "Single",
+      "price": 400.0,
+      "priceRaw": "400 DH",
+      "ingredients": [
+        {
+          "name": "Lauribert",
+          "amount": 1.0,
+          "unit": "pc",
+          "raw": "1 pièce"
+        }
+      ],
+      "section": "single-transforme"
+    },
+    {
+      "name": "Château d'Arcins",
+      "category": "BAR-VIN",
+      "kind": "Single",
+      "price": 850.0,
+      "priceRaw": "850 DH",
+      "ingredients": [
+        {
+          "name": "Château d'Arcins",
+          "amount": 1.0,
+          "unit": "pc",
+          "raw": "1 pièce"
+        }
+      ],
+      "section": "single-transforme"
+    },
+    {
+      "name": "Medaillon Blanc 3/4",
+      "category": "BAR-VIN",
+      "kind": "Single",
+      "price": 380.0,
+      "priceRaw": "380 DH",
+      "ingredients": [
+        {
+          "name": "Medaillon Blanc 3/4",
+          "amount": 1.0,
+          "unit": "pc",
+          "raw": "1 pièce"
+        }
+      ],
+      "section": "single-transforme"
+    },
+    {
+      "name": "Médaillon Rosé 3/4",
+      "category": "BAR-VIN",
+      "kind": "Single",
+      "price": 380.0,
+      "priceRaw": "380 DH",
+      "ingredients": [
+        {
+          "name": "Médaillon Rosé 3/4",
+          "amount": 1.0,
+          "unit": "pc",
+          "raw": "1 pièce"
+        }
+      ],
+      "section": "single-transforme"
+    },
+    {
+      "name": "Médaillon Rouge 3/4",
+      "category": "BAR-VIN",
+      "kind": "Single",
+      "price": 400.0,
+      "priceRaw": "400 DH",
+      "ingredients": [
+        {
+          "name": "Médaillon Rouge 3/4",
+          "amount": 1.0,
+          "unit": "pc",
+          "raw": "1 pièce"
+        }
+      ],
+      "section": "single-transforme"
+    },
+    {
+      "name": "Médaillon Blanc (1/2 bouteille)",
+      "category": "BAR-VIN",
+      "kind": "Single",
+      "price": 250.0,
+      "priceRaw": "250 DH",
+      "ingredients": [
+        {
+          "name": "Médaillon Blanc (1/2 bouteille)",
+          "amount": 1.0,
+          "unit": "pc",
+          "raw": "1 pièce"
+        }
+      ],
+      "section": "single-transforme"
+    },
+    {
+      "name": "Médaillon Rosé (1/2 bouteille)",
+      "category": "BAR-VIN",
+      "kind": "Single",
+      "price": 250.0,
+      "priceRaw": "250 DH",
+      "ingredients": [
+        {
+          "name": "Médaillon Rosé (1/2 bouteille)",
+          "amount": 1.0,
+          "unit": "pc",
+          "raw": "1 pièce"
+        }
+      ],
+      "section": "single-transforme"
+    },
+    {
+      "name": "Médaillon Rouge (1/2 bouteille)",
+      "category": "BAR-VIN",
+      "kind": "Single",
+      "price": 250.0,
+      "priceRaw": "250 DH",
+      "ingredients": [
+        {
+          "name": "Médaillon Rouge (1/2 bouteille)",
+          "amount": 1.0,
+          "unit": "pc",
+          "raw": "1 pièce"
+        }
+      ],
+      "section": "single-transforme"
+    },
+    {
+      "name": "Larroque Blanc",
+      "category": "BAR-VIN",
+      "kind": "Single",
+      "price": 330.0,
+      "priceRaw": "330 DH",
+      "ingredients": [
+        {
+          "name": "Larroque Blanc",
+          "amount": 1.0,
+          "unit": "pc",
+          "raw": "1 pièce"
+        }
+      ],
+      "section": "single-transforme"
+    },
+    {
+      "name": "Larroque Gris",
+      "category": "BAR-VIN",
+      "kind": "Single",
+      "price": 350.0,
+      "priceRaw": "350 DH",
+      "ingredients": [
+        {
+          "name": "Larroque Gris",
+          "amount": 1.0,
+          "unit": "pc",
+          "raw": "1 pièce"
+        }
+      ],
+      "section": "single-transforme"
+    },
+    {
+      "name": "Larroque Rouge",
+      "category": "BAR-VIN",
+      "kind": "Single",
+      "price": 350.0,
+      "priceRaw": "350 DH",
+      "ingredients": [
+        {
+          "name": "Larroque Rouge",
+          "amount": 1.0,
+          "unit": "pc",
+          "raw": "1 pièce"
+        }
+      ],
+      "section": "single-transforme"
+    },
+    {
+      "name": "Camino Bouteille / Entière",
+      "category": "BAR -SPIRITUEUX",
+      "kind": "Recipe",
+      "price": 1300.0,
+      "priceRaw": "1300 DH",
+      "ingredients": [
+        {
+          "name": "Camino",
+          "amount": 75.0,
+          "unit": "cl",
+          "raw": "75 cl"
+        }
+      ],
+      "section": "single-transforme"
+    },
+    {
+      "name": "Jack Daniel’s Bouteille / Entière",
+      "category": "BAR -SPIRITUEUX",
+      "kind": "Recipe",
+      "price": 1600.0,
+      "priceRaw": "1600 DH",
+      "ingredients": [
+        {
+          "name": "Jack Daniel’s",
+          "amount": 75.0,
+          "unit": "cl",
+          "raw": "75 cl"
+        }
+      ],
+      "section": "single-transforme"
+    },
+    {
+      "name": "Ruinart Brut",
+      "category": "CHAMPAGNE",
+      "kind": "Single",
+      "price": 2200.0,
+      "priceRaw": "2200 DH",
+      "ingredients": [
+        {
+          "name": "Ruinart Brut",
+          "amount": 1.0,
+          "unit": "pc",
+          "raw": "1 pièce"
+        }
+      ],
+      "section": "single-transforme"
+    },
+    {
+      "name": "Ruinart Rose",
+      "category": "CHAMPAGNE",
+      "kind": "Single",
+      "price": 3000.0,
+      "priceRaw": "3000 DH",
+      "ingredients": [
+        {
+          "name": "Ruinart Rose",
+          "amount": 1.0,
+          "unit": "pc",
+          "raw": "1 pièce"
+        }
+      ],
+      "section": "single-transforme"
+    },
+    {
+      "name": "Laurent-Perrier Brut",
+      "category": "CHAMPAGNE",
+      "kind": "Single",
+      "price": 1900.0,
+      "priceRaw": "1900 DH",
+      "ingredients": [
+        {
+          "name": "Laurent-Perrier Brut",
+          "amount": 1.0,
+          "unit": "pc",
+          "raw": "1 pièce"
+        }
+      ],
+      "section": "single-transforme"
+    },
+    {
+      "name": "Laurent-Perrier Rosé",
+      "category": "CHAMPAGNE",
+      "kind": "Single",
+      "price": 3000.0,
+      "priceRaw": "3000 DH",
+      "ingredients": [
+        {
+          "name": "Laurent-Perrier Rosé",
+          "amount": 1.0,
+          "unit": "pc",
+          "raw": "1 pièce"
+        }
+      ],
+      "section": "single-transforme"
+    },
+    {
+      "name": "Moët & Chandon Brut",
+      "category": "CHAMPAGNE",
+      "kind": "Single",
+      "price": 1900.0,
+      "priceRaw": "1900 DH",
+      "ingredients": [
+        {
+          "name": "Moët & Chandon Brut",
+          "amount": 1.0,
+          "unit": "pc",
+          "raw": "1 pièce"
+        }
+      ],
+      "section": "single-transforme"
+    },
+    {
+      "name": "Moët & Chandon Rosé",
+      "category": "CHAMPAGNE",
+      "kind": "Single",
+      "price": 3000.0,
+      "priceRaw": "3000 DH",
+      "ingredients": [
+        {
+          "name": "Moët & Chandon Rosé",
+          "amount": 1.0,
+          "unit": "pc",
+          "raw": "1 pièce"
+        }
+      ],
+      "section": "single-transforme"
+    },
+    {
+      "name": "Grey Goose",
+      "category": "BAR -SPIRITUEUX",
+      "kind": "Single",
+      "price": 1700.0,
+      "priceRaw": "1700 DH",
+      "ingredients": [
+        {
+          "name": "Grey Goose",
+          "amount": 1.0,
+          "unit": "pc",
+          "raw": "1 pièce"
+        }
+      ],
+      "section": "single-transforme"
+    },
+    {
+      "name": "Belvedere",
+      "category": "BAR -SPIRITUEUX",
+      "kind": "Single",
+      "price": 1700.0,
+      "priceRaw": "1700 DH",
+      "ingredients": [
+        {
+          "name": "Belvedere",
+          "amount": 1.0,
+          "unit": "pc",
+          "raw": "1 pièce"
+        }
+      ],
+      "section": "single-transforme"
+    },
+    {
+      "name": "Bombay Sapphire Bouteille / Entière",
+      "category": "BAR -SPIRITUEUX",
+      "kind": "Single",
+      "price": 1300.0,
+      "priceRaw": "1300 DH",
+      "ingredients": [
+        {
+          "name": "Bombay Sapphire",
+          "amount": 1.0,
+          "unit": "pc",
+          "raw": "1 pièce"
+        }
+      ],
+      "section": "single-transforme"
+    },
+    {
+      "name": "Beefeater Gin Bouteille / Entière",
+      "category": "BAR -SPIRITUEUX",
+      "kind": "Single",
+      "price": 1300.0,
+      "priceRaw": "1300 DH",
+      "ingredients": [
+        {
+          "name": "Beefeater Gin",
+          "amount": 1.0,
+          "unit": "pc",
+          "raw": "1 pièce"
+        }
+      ],
+      "section": "single-transforme"
+    },
+    {
+      "name": "Red Label Bouteille / Entière",
+      "category": "BAR -SPIRITUEUX",
+      "kind": "Single",
+      "price": 1600.0,
+      "priceRaw": "1600 DH",
+      "ingredients": [
+        {
+          "name": "Red Label",
+          "amount": 1.0,
+          "unit": "pc",
+          "raw": "1 pièce"
+        }
+      ],
+      "section": "single-transforme"
+    },
+    {
+      "name": "Tanqueray Bouteille / Entière",
+      "category": "BAR -SPIRITUEUX",
+      "kind": "Single",
+      "price": 1300.0,
+      "priceRaw": "1300 DH",
+      "ingredients": [
+        {
+          "name": "Tanqueray",
+          "amount": 1.0,
+          "unit": "pc",
+          "raw": "1 pièce"
+        }
+      ],
+      "section": "single-transforme"
+    },
+    {
+      "name": "San Miguel",
+      "category": "BAR – BIÈRES",
+      "kind": "Single",
+      "price": 80.0,
+      "priceRaw": "80 DH",
+      "ingredients": [
+        {
+          "name": "San Miguel",
+          "amount": 1.0,
+          "unit": "pc",
+          "raw": "1 pièce"
+        }
+      ],
+      "section": "single-transforme"
+    },
+    {
+      "name": "Heineken",
+      "category": "BAR – BIÈRES",
+      "kind": "Single",
+      "price": 75.0,
+      "priceRaw": "75 DH",
+      "ingredients": [
+        {
+          "name": "Heineken",
+          "amount": 1.0,
+          "unit": "pc",
+          "raw": "1 pièce"
+        }
+      ],
+      "section": "single-transforme"
+    },
+    {
+      "name": "Corona",
+      "category": "BAR – BIÈRES",
+      "kind": "Single",
+      "price": 90.0,
+      "priceRaw": "90 DH",
+      "ingredients": [
+        {
+          "name": "Corona",
+          "amount": 1.0,
+          "unit": "pc",
+          "raw": "1 pièce"
+        }
+      ],
+      "section": "single-transforme"
+    },
+    {
+      "name": "Flag Spéciale",
+      "category": "BAR – BIÈRES",
+      "kind": "Single",
+      "price": 70.0,
+      "priceRaw": "70 DH",
+      "ingredients": [
+        {
+          "name": "Flag Spéciale",
+          "amount": 1.0,
+          "unit": "pc",
+          "raw": "1 pièce"
+        }
+      ],
+      "section": "single-transforme"
+    },
+    {
+      "name": "Casablanca",
+      "category": "BAR – BIÈRES",
+      "kind": "Single",
+      "price": 80.0,
+      "priceRaw": "80 DH",
+      "ingredients": [
+        {
+          "name": "Casablanca",
+          "amount": 1.0,
+          "unit": "pc",
+          "raw": "1 pièce"
+        }
+      ],
+      "section": "single-transforme"
+    },
+    {
+      "name": "Casa Citron",
+      "category": "BAR–BIÈRES",
+      "kind": "Single",
+      "price": 80.0,
+      "priceRaw": "80 DH",
+      "ingredients": [
+        {
+          "name": "Casa Citron",
+          "amount": 1.0,
+          "unit": "pc",
+          "raw": "1 pièce"
+        }
+      ],
+      "section": "single-transforme"
+    },
+    {
+      "name": "Sprite Canette",
+      "category": "BAR-SOFT",
+      "kind": "Single",
+      "price": 40.0,
+      "priceRaw": "40 DH",
+      "ingredients": [
+        {
+          "name": "Sprite Canette",
+          "amount": 1.0,
+          "unit": "pc",
+          "raw": "1 pièce"
+        }
+      ],
+      "section": "single-transforme"
+    },
+    {
+      "name": "Coca-Cola 33 cl",
+      "category": "BAR-SOFT",
+      "kind": "Single",
+      "price": 40.0,
+      "priceRaw": "40 DH",
+      "ingredients": [
+        {
+          "name": "Coca-Cola Canette",
+          "amount": 1.0,
+          "unit": "pc",
+          "raw": "1 pièce"
+        }
+      ],
+      "section": "single-transforme"
+    },
+    {
+      "name": "Coca-Cola Zéro 33 cl",
+      "category": "BAR-SOFT",
+      "kind": "Single",
+      "price": 40.0,
+      "priceRaw": "40 DH",
+      "ingredients": [
+        {
+          "name": "Coca-Cola Zéro Canette",
+          "amount": 1.0,
+          "unit": "pc",
+          "raw": "1 pièce"
+        }
+      ],
+      "section": "single-transforme"
+    },
+    {
+      "name": "Schweppes Tonic 33 cl",
+      "category": "BAR-SOFT",
+      "kind": "Single",
+      "price": 40.0,
+      "priceRaw": "40 DH",
+      "ingredients": [
+        {
+          "name": "Schweppes Tonic Canette",
+          "amount": 1.0,
+          "unit": "pc",
+          "raw": "1 pièce"
+        }
+      ],
+      "section": "single-transforme"
+    },
+    {
+      "name": "Schweppes Citron 33 cl",
+      "category": "BAR-SOFT",
+      "kind": "Single",
+      "price": 40.0,
+      "priceRaw": "40 DH",
+      "ingredients": [
+        {
+          "name": "Schweppes Citron Canette",
+          "amount": 1.0,
+          "unit": "pc",
+          "raw": "1 pièce"
+        }
+      ],
+      "section": "single-transforme"
+    },
+    {
+      "name": "Orangina",
+      "category": "BAR-SOFT",
+      "kind": "Single",
+      "price": 40.0,
+      "priceRaw": "40 DH",
+      "ingredients": [
+        {
+          "name": "Orangina",
+          "amount": 1.0,
+          "unit": "pc",
+          "raw": "1 pièce"
+        }
+      ],
+      "section": "single-transforme"
+    },
+    {
+      "name": "Hawai 33 cl",
+      "category": "BAR-SOFT",
+      "kind": "Single",
+      "price": 40.0,
+      "priceRaw": "40 DH",
+      "ingredients": [
+        {
+          "name": "Hawai Tropical",
+          "amount": 1.0,
+          "unit": "pc",
+          "raw": "1 pièce"
+        }
+      ],
+      "section": "single-transforme"
+    },
+    {
+      "name": "Red Bull 25 cl",
+      "category": "BAR-SOFT",
+      "kind": "Single",
+      "price": 50.0,
+      "priceRaw": "50 DH",
+      "ingredients": [
+        {
+          "name": "Red Bull",
+          "amount": 1.0,
+          "unit": "pc",
+          "raw": "1 pièce"
+        }
+      ],
+      "section": "single-transforme"
+    },
+    {
+      "name": "Sidi Ali Bouteille / Entière",
+      "category": "BAR-SOFT",
+      "kind": "Recipe",
+      "price": 40.0,
+      "priceRaw": "40 DH",
+      "ingredients": [
+        {
+          "name": "Sidi Ali 150 cl",
+          "amount": 150.0,
+          "unit": "cl",
+          "raw": "150 Cl"
+        }
+      ],
+      "section": "single-transforme"
+    },
+    {
+      "name": "Oulmès 100 cl",
+      "category": "BAR-SOFT",
+      "kind": "Recipe",
+      "price": 40.0,
+      "priceRaw": "40 DH",
+      "ingredients": [
+        {
+          "name": "Oulmès 100 cl",
+          "amount": 100.0,
+          "unit": "cl",
+          "raw": "100 Cl"
+        }
+      ],
+      "section": "single-transforme"
+    },
+    {
+      "name": "Sidi Ali 33 cl",
+      "category": "BAR-SOFT",
+      "kind": "Recipe",
+      "price": 20.0,
+      "priceRaw": "20 DH",
+      "ingredients": [
+        {
+          "name": "Sidi Ali 33 cl",
+          "amount": 33.0,
+          "unit": "cl",
+          "raw": "33 Cl"
+        }
+      ],
+      "section": "single-transforme"
+    },
+    {
+      "name": "Sidi Ali 50 cl",
+      "category": "BAR-SOFT",
+      "kind": "Single",
+      "price": 20.0,
+      "priceRaw": "20DH",
+      "ingredients": [
+        {
+          "name": "Sidi Ali 50 cl",
+          "amount": 1.0,
+          "unit": "pc",
+          "raw": "1 pièce"
+        }
+      ],
+      "section": "single-transforme"
+    },
+    {
+      "name": "Oulmès 50 cl",
+      "category": "BAR-SOFT",
+      "kind": "Single",
+      "price": 20.0,
+      "priceRaw": "20 DH",
+      "ingredients": [
+        {
+          "name": "Oulmès 50 cl",
+          "amount": 1.0,
+          "unit": "pc",
+          "raw": "1 pièce"
+        }
+      ],
+      "section": "single-transforme"
+    },
+    {
+      "name": "Mojito",
+      "category": "COCKTAILS AVEC ALCOOL",
+      "kind": "Recipe",
+      "price": 120.0,
+      "priceRaw": "120 DH",
+      "ingredients": [
+        {
+          "name": "Santa Cruz",
+          "amount": 6.0,
+          "unit": "cl",
+          "raw": "6 cl"
+        },
+        {
+          "name": "Menthe",
+          "amount": 5.0,
+          "unit": "grams",
+          "raw": "5 g"
+        },
+        {
+          "name": "Citron vert",
+          "amount": 35.0,
+          "unit": "grams",
+          "raw": "35 g"
+        },
+        {
+          "name": "Jus de citron AC",
+          "amount": 3.0,
+          "unit": "cl",
+          "raw": "3 cl"
+        },
+        {
+          "name": "Oulmès 100 cl",
+          "amount": 12.0,
+          "unit": "cl",
+          "raw": "12 cl"
+        },
+        {
+          "name": "Sirop simple",
+          "amount": 1.5,
+          "unit": "cl",
+          "raw": "1,5 cl"
+        }
+      ],
+      "section": "composition"
+    },
+    {
+      "name": "Aperol Spritz",
+      "category": "COCKTAILS AVEC ALCOOL",
+      "kind": "Recipe",
+      "price": 120.0,
+      "priceRaw": "120 DH",
+      "ingredients": [
+        {
+          "name": "Aperol",
+          "amount": 5.0,
+          "unit": "cl",
+          "raw": "5 cl"
+        },
+        {
+          "name": "Prosecco",
+          "amount": 5.0,
+          "unit": "cl",
+          "raw": "5 cl"
+        },
+        {
+          "name": "Oulmès 100 cl",
+          "amount": 12.0,
+          "unit": "cl",
+          "raw": "12 cl"
+        }
+      ],
+      "section": "composition"
+    },
+    {
+      "name": "Margarita",
+      "category": "COCKTAILS AVEC ALCOOL",
+      "kind": "Recipe",
+      "price": 120.0,
+      "priceRaw": "120 DH",
+      "ingredients": [
+        {
+          "name": "Camino",
+          "amount": 5.0,
+          "unit": "cl",
+          "raw": "5 cl"
+        },
+        {
+          "name": "Triple sec",
+          "amount": 3.0,
+          "unit": "cl",
+          "raw": "3 cl"
+        },
+        {
+          "name": "Jus de citron AC",
+          "amount": 5.0,
+          "unit": "cl",
+          "raw": "5 cl"
+        },
+        {
+          "name": "Sirop simple",
+          "amount": 1.5,
+          "unit": "cl",
+          "raw": "1,5 cl"
+        },
+        {
+          "name": "Sel",
+          "amount": 1.0,
+          "unit": "grams",
+          "raw": "1 g"
+        }
+      ],
+      "section": "composition"
+    },
+    {
+      "name": "Piña Colada",
+      "category": "COCKTAILS AVEC ALCOOL",
+      "kind": "Recipe",
+      "price": 120.0,
+      "priceRaw": "120 DH",
+      "ingredients": [
+        {
+          "name": "Malibu",
+          "amount": 2.0,
+          "unit": "cl",
+          "raw": "2 cl"
+        },
+        {
+          "name": "Santa Cruz",
+          "amount": 3.0,
+          "unit": "cl",
+          "raw": "3 cl"
+        },
+        {
+          "name": "Pina Colada M",
+          "amount": 21.0,
+          "unit": "cl",
+          "raw": "21 cl"
+        }
+      ],
+      "section": "composition"
+    },
+    {
+      "name": "Sex on the Beach",
+      "category": "COCKTAILS AVEC ALCOOL",
+      "kind": "Recipe",
+      "price": 120.0,
+      "priceRaw": "120 DH",
+      "ingredients": [
+        {
+          "name": "Bvl Peche",
+          "amount": 2.0,
+          "unit": "cl",
+          "raw": "2 cl"
+        },
+        {
+          "name": "Iganoff",
+          "amount": 3.0,
+          "unit": "cl",
+          "raw": "3 cl"
+        },
+        {
+          "name": "Sex on the Beach M",
+          "amount": 20.0,
+          "unit": "cl",
+          "raw": "20 cl"
+        }
+      ],
+      "section": "composition"
+    },
+    {
+      "name": "Virgin Mojito",
+      "category": "COCKTAILS SANS ALCOOL",
+      "kind": "Recipe",
+      "price": 90.0,
+      "priceRaw": "90 DH",
+      "ingredients": [
+        {
+          "name": "Menthe",
+          "amount": 5.0,
+          "unit": "grams",
+          "raw": "5 g"
+        },
+        {
+          "name": "Citron vert",
+          "amount": 35.0,
+          "unit": "grams",
+          "raw": "35 g"
+        },
+        {
+          "name": "Jus de citron AC",
+          "amount": 3.0,
+          "unit": "cl",
+          "raw": "3 cl"
+        },
+        {
+          "name": "Sprite",
+          "amount": 15.0,
+          "unit": "cl",
+          "raw": "15 cl"
+        },
+        {
+          "name": "Sirop simple",
+          "amount": 1.5,
+          "unit": "cl",
+          "raw": "1,5 cl"
+        }
+      ],
+      "section": "composition"
+    },
+    {
+      "name": "Virgin Colada",
+      "category": "COCKTAILS SANS ALCOOL",
+      "kind": "Recipe",
+      "price": 90.0,
+      "priceRaw": "90 DH",
+      "ingredients": [
+        {
+          "name": "Pina Colada M",
+          "amount": 25.0,
+          "unit": "cl",
+          "raw": "25 cl"
+        }
+      ],
+      "section": "composition"
+    },
+    {
+      "name": "Peach Blossom",
+      "category": "COCKTAILS SANS ALCOOL",
+      "kind": "Recipe",
+      "price": 90.0,
+      "priceRaw": "90 DH",
+      "ingredients": [
+        {
+          "name": "Peach Blossom M",
+          "amount": 25.0,
+          "unit": "cl",
+          "raw": "25 cl"
+        },
+        {
+          "name": "Sirop fraise",
+          "amount": 1.0,
+          "unit": "grams",
+          "raw": "1 g"
+        }
+      ],
+      "section": "composition"
+    },
+    {
+      "name": "Watermelon Margarita",
+      "category": "COCKTAILS SANS ALCOOL",
+      "kind": "Recipe",
+      "price": 90.0,
+      "priceRaw": "90 DH",
+      "ingredients": [
+        {
+          "name": "Jus de citron",
+          "amount": 3.0,
+          "unit": "cl",
+          "raw": "3 cl"
+        },
+        {
+          "name": "Jus d’ananas",
+          "amount": 15.0,
+          "unit": "cl",
+          "raw": "15 cl"
+        },
+        {
+          "name": "Sirop de melon",
+          "amount": 4.0,
+          "unit": "cl",
+          "raw": "4 cl"
+        }
+      ],
+      "section": "composition"
+    },
+    {
+      "name": "Summer in Marrakech",
+      "category": "COCKTAILS SANS ALCOOL",
+      "kind": "Recipe",
+      "price": 90.0,
+      "priceRaw": "90 DH",
+      "ingredients": [
+        {
+          "name": "Jus de citron AC",
+          "amount": 3.0,
+          "unit": "cl",
+          "raw": "3 cl"
+        },
+        {
+          "name": "Café en grain",
+          "amount": 6.0,
+          "unit": "grams",
+          "raw": "6 g"
+        },
+        {
+          "name": "Sirop simple",
+          "amount": 1.5,
+          "unit": "cl",
+          "raw": "1,5 cl"
+        },
+        {
+          "name": "Sprite",
+          "amount": 15.0,
+          "unit": "cl",
+          "raw": "15 cl"
+        }
+      ],
+      "section": "composition"
+    },
+    {
+      "name": "Citron Basilic",
+      "category": "COCKTAILS SANS ALCOOL",
+      "kind": "Recipe",
+      "price": 90.0,
+      "priceRaw": "90 DH",
+      "ingredients": [
+        {
+          "name": "Jus de citron AC",
+          "amount": 3.0,
+          "unit": "cl",
+          "raw": "3 cl"
+        },
+        {
+          "name": "Jus d’ananas",
+          "amount": 20.0,
+          "unit": "cl",
+          "raw": "20 cl"
+        },
+        {
+          "name": "Sirop de basilic",
+          "amount": 4.0,
+          "unit": "cl",
+          "raw": "4 cl"
+        }
+      ],
+      "section": "composition"
+    },
+    {
+      "name": "Espresso",
+      "category": "BOISSON CHAUDE",
+      "kind": "Recipe",
+      "price": 40.0,
+      "priceRaw": "40 DH",
+      "ingredients": [
+        {
+          "name": "Sucre sachet",
+          "amount": 1.0,
+          "unit": "pc",
+          "raw": "1 pièce"
+        },
+        {
+          "name": "Café en grain",
+          "amount": 12.0,
+          "unit": "grams",
+          "raw": "12 g"
+        }
+      ],
+      "section": "composition"
+    },
+    {
+      "name": "Cafe Allonge",
+      "category": "BOISSON CHAUDE",
+      "kind": "Recipe",
+      "price": 40.0,
+      "priceRaw": "40 DH",
+      "ingredients": [
+        {
+          "name": "Sucre Sachet",
+          "amount": 1.0,
+          "unit": "pc",
+          "raw": "1 pièce"
+        },
+        {
+          "name": "Café en grain",
+          "amount": 12.0,
+          "unit": "grams",
+          "raw": "12 g"
+        }
+      ],
+      "section": "composition"
+    },
+    {
+      "name": "Cafe au Lait",
+      "category": "BOISSON CHAUDE",
+      "kind": "Recipe",
+      "price": 40.0,
+      "priceRaw": "40 dh",
+      "ingredients": [
+        {
+          "name": "Sucre sachet",
+          "amount": 1.0,
+          "unit": "pc",
+          "raw": "1 pièce"
+        },
+        {
+          "name": "Lait",
+          "amount": 12.0,
+          "unit": "cl",
+          "raw": "12 cl"
+        },
+        {
+          "name": "Café en grain",
+          "amount": 6.0,
+          "unit": "grams",
+          "raw": "6 g"
+        }
+      ],
+      "section": "composition"
+    },
+    {
+      "name": "Cafe Cappuccino",
+      "category": "BOISSON CHAUDE",
+      "kind": "Recipe",
+      "price": 40.0,
+      "priceRaw": "40 dh",
+      "ingredients": [
+        {
+          "name": "Sucre sachet",
+          "amount": 1.0,
+          "unit": "pc",
+          "raw": "1 pièce"
+        },
+        {
+          "name": "Nesquik",
+          "amount": 1.0,
+          "unit": "grams",
+          "raw": "1 g"
+        },
+        {
+          "name": "Lait",
+          "amount": 12.0,
+          "unit": "cl",
+          "raw": "12 cl"
+        },
+        {
+          "name": "Café en grain",
+          "amount": 6.0,
+          "unit": "grams",
+          "raw": "6 g"
+        }
+      ],
+      "section": "composition"
+    },
+    {
+      "name": "Thé à la Menthe",
+      "category": "BOISSON CHAUDE",
+      "kind": "Recipe",
+      "price": 40.0,
+      "priceRaw": "40 dh",
+      "ingredients": [
+        {
+          "name": "Sucre en gros morceaux",
+          "amount": 28.0,
+          "unit": "grams",
+          "raw": "28 g"
+        },
+        {
+          "name": "Thé vert",
+          "amount": 10.0,
+          "unit": "grams",
+          "raw": "10 g"
+        },
+        {
+          "name": "Menthe",
+          "amount": 15.0,
+          "unit": "grams",
+          "raw": "15 g"
+        }
+      ],
+      "section": "composition"
+    },
+    {
+      "name": "Thé Noir lipton",
+      "category": "BOISSON CHAUDE",
+      "kind": "Recipe",
+      "price": 40.0,
+      "priceRaw": "40 dh",
+      "ingredients": [
+        {
+          "name": "Sucre sachet",
+          "amount": 1.0,
+          "unit": "pc",
+          "raw": "1 pièce"
+        },
+        {
+          "name": "Thé noir lipton",
+          "amount": null,
+          "unit": "1 sachet 2g",
+          "raw": "1 sachet 2g"
+        }
+      ],
+      "section": "composition"
+    },
+    {
+      "name": "Nespresso",
+      "category": "BOISSON CHAUDE",
+      "kind": "Recipe",
+      "price": 40.0,
+      "priceRaw": "40 dh",
+      "ingredients": [
+        {
+          "name": "Sucre sachet",
+          "amount": 1.0,
+          "unit": "pc",
+          "raw": "1 pièce"
+        },
+        {
+          "name": "Sidi Ali 150 cl",
+          "amount": 12.0,
+          "unit": "cl",
+          "raw": "12 cl"
+        },
+        {
+          "name": "Capsule",
+          "amount": 1.0,
+          "unit": "pc",
+          "raw": "1 pièce"
+        }
+      ],
+      "section": "composition"
+    },
+    {
+      "name": "Thé au Gingembre",
+      "category": "BOISSON CHAUDE",
+      "kind": "Recipe",
+      "price": 40.0,
+      "priceRaw": "40 dh",
+      "ingredients": [
+        {
+          "name": "Sucre en gros morceaux",
+          "amount": 28.0,
+          "unit": "grams",
+          "raw": "28 g"
+        },
+        {
+          "name": "Gingembre moulu",
+          "amount": 8.0,
+          "unit": "grams",
+          "raw": "8 g"
+        },
+        {
+          "name": "Thé vert",
+          "amount": 10.0,
+          "unit": "grams",
+          "raw": "10 g"
+        }
+      ],
+      "section": "composition"
+    },
+    {
+      "name": "Thé Glacé",
+      "category": "SOFT DRINK",
+      "kind": "Recipe",
+      "price": 55.0,
+      "priceRaw": "55 DH",
+      "ingredients": [
+        {
+          "name": "Sirop simple",
+          "amount": 1.5,
+          "unit": "cl",
+          "raw": "1,5 cl"
+        },
+        {
+          "name": "Thé Noir lipton",
+          "amount": null,
+          "unit": "1 sachet",
+          "raw": "1 sachet"
+        },
+        {
+          "name": "Jus de pêche",
+          "amount": 5.0,
+          "unit": "cl",
+          "raw": "5 cl"
+        }
+      ],
+      "section": "composition"
+    },
+    {
+      "name": "Cafe Glacé",
+      "category": "SOFT DRINK",
+      "kind": "Recipe",
+      "price": 55.0,
+      "priceRaw": "55 DH",
+      "ingredients": [
+        {
+          "name": "Café en grain",
+          "amount": 12.0,
+          "unit": "grams",
+          "raw": "12 g"
+        },
+        {
+          "name": "Sirop simple",
+          "amount": 1.5,
+          "unit": "cl",
+          "raw": "1,5 cl"
+        },
+        {
+          "name": "Lait",
+          "amount": 7.0,
+          "unit": "cl",
+          "raw": "7 cl"
+        },
+        {
+          "name": "Sirop caramel",
+          "amount": 2.0,
+          "unit": "cl",
+          "raw": "2 cl"
+        }
+      ],
+      "section": "composition"
+    },
+    {
+      "name": "Jus D'orange",
+      "category": "SOFT DRINK",
+      "kind": "Recipe",
+      "price": 50.0,
+      "priceRaw": "50 DH",
+      "ingredients": [
+        {
+          "name": "Orange",
+          "amount": 666.0,
+          "unit": "grams",
+          "raw": "666 g"
+        }
+      ],
+      "section": "composition"
+    },
+    {
+      "name": "Citron à la Menthe",
+      "category": "SOFT DRINK",
+      "kind": "Recipe",
+      "price": 50.0,
+      "priceRaw": "50 DH",
+      "ingredients": [
+        {
+          "name": "Menthe",
+          "amount": 15.0,
+          "unit": "grams",
+          "raw": "15 g"
+        },
+        {
+          "name": "Citron jaune",
+          "amount": 45.0,
+          "unit": "grams",
+          "raw": "45 g"
+        },
+        {
+          "name": "Sirop simple",
+          "amount": 2.0,
+          "unit": "cl",
+          "raw": "2 cl"
+        },
+        {
+          "name": "Sidi Ali 150 cl",
+          "amount": 20.0,
+          "unit": "cl",
+          "raw": "20 cl"
+        }
+      ],
+      "section": "composition"
+    },
+    {
+      "name": "Citron Gingembre",
+      "category": "SOFT DRINK",
+      "kind": "Recipe",
+      "price": 50.0,
+      "priceRaw": "50 DH",
+      "ingredients": [
+        {
+          "name": "Gingembre frais",
+          "amount": 15.0,
+          "unit": "grams",
+          "raw": "15 g"
+        },
+        {
+          "name": "Citron jaune",
+          "amount": 45.0,
+          "unit": "grams",
+          "raw": "45 g"
+        },
+        {
+          "name": "Sirop simple",
+          "amount": 2.0,
+          "unit": "cl",
+          "raw": "2 cl"
+        },
+        {
+          "name": "Sidi Ali 150 cl",
+          "amount": 20.0,
+          "unit": "cl",
+          "raw": "20 cl"
+        }
+      ],
+      "section": "composition"
+    },
+    {
+      "name": "Bacardi Blanc Dose",
+      "category": "BAR -SPIRITUEUX",
+      "kind": "Recipe",
+      "price": 140.0,
+      "priceRaw": "140 DH",
+      "ingredients": [
+        {
+          "name": "Bacardi Blanc",
+          "amount": 5.0,
+          "unit": "cl",
+          "raw": "5 cl"
+        },
+        {
+          "name": "Coupage",
+          "amount": 15.0,
+          "unit": "cl",
+          "raw": "15 cl"
+        }
+      ],
+      "section": "composition"
+    },
+    {
+      "name": "Sambuca Dose",
+      "category": "BAR -SPIRITUEUX",
+      "kind": "Recipe",
+      "price": 100.0,
+      "priceRaw": "100 DH",
+      "ingredients": [
+        {
+          "name": "Sambuca",
+          "amount": 5.0,
+          "unit": "cl",
+          "raw": "5 cl"
+        },
+        {
+          "name": "Coupage",
+          "amount": 15.0,
+          "unit": "cl",
+          "raw": "15 cl"
+        }
+      ],
+      "section": "composition"
+    },
+    {
+      "name": "Absolut Vodka Dose",
+      "category": "BAR -SPIRITUEUX",
+      "kind": "Recipe",
+      "price": 100.0,
+      "priceRaw": "100 DH",
+      "ingredients": [
+        {
+          "name": "Absolut Vodka",
+          "amount": 5.0,
+          "unit": "cl",
+          "raw": "5cl"
+        },
+        {
+          "name": "Coupage",
+          "amount": 15.0,
+          "unit": "cl",
+          "raw": "15 cl"
+        }
+      ],
+      "section": "composition"
+    },
+    {
+      "name": "Chivas Regal 12 ans Dose",
+      "category": "BAR -SPIRITUEUX",
+      "kind": "Recipe",
+      "price": 140.0,
+      "priceRaw": "140 DH",
+      "ingredients": [
+        {
+          "name": "Chivas Regal 12 ans",
+          "amount": 5.0,
+          "unit": "cl",
+          "raw": "5cl"
+        },
+        {
+          "name": "Coupage",
+          "amount": 15.0,
+          "unit": "cl",
+          "raw": "15 cl"
+        }
+      ],
+      "section": "composition"
+    },
+    {
+      "name": "Havana Blanc Dose",
+      "category": "BAR -SPIRITUEUX",
+      "kind": "Recipe",
+      "price": 140.0,
+      "priceRaw": "140 DH",
+      "ingredients": [
+        {
+          "name": "Havana Blanc",
+          "amount": 5.0,
+          "unit": "cl",
+          "raw": "5cl"
+        },
+        {
+          "name": "Coupage",
+          "amount": 15.0,
+          "unit": "cl",
+          "raw": "15 cl"
+        }
+      ],
+      "section": "composition"
+    },
+    {
+      "name": "Havana Brun Dose",
+      "category": "BAR -SPIRITUEUX",
+      "kind": "Recipe",
+      "price": 140.0,
+      "priceRaw": "140 dh",
+      "ingredients": [
+        {
+          "name": "Havana Brun",
+          "amount": 5.0,
+          "unit": "cl",
+          "raw": "5 cl"
+        },
+        {
+          "name": "Coupage",
+          "amount": 15.0,
+          "unit": "cl",
+          "raw": "15 cl"
+        }
+      ],
+      "section": "composition"
+    },
+    {
+      "name": "Bombay Sapphire Dose",
+      "category": "BAR -SPIRITUEUX",
+      "kind": "Recipe",
+      "price": 100.0,
+      "priceRaw": "100 DH",
+      "ingredients": [
+        {
+          "name": "Bombay Sapphire",
+          "amount": 5.0,
+          "unit": "cl",
+          "raw": "5 cl"
+        },
+        {
+          "name": "Coupage",
+          "amount": 15.0,
+          "unit": "cl",
+          "raw": "15 cl"
+        }
+      ],
+      "section": "composition"
+    },
+    {
+      "name": "Beefeater Gin Dose",
+      "category": "BAR -SPIRITUEUX",
+      "kind": "Recipe",
+      "price": 100.0,
+      "priceRaw": "100 DH",
+      "ingredients": [
+        {
+          "name": "Beefeater Gin",
+          "amount": 5.0,
+          "unit": "cl",
+          "raw": "5cl"
+        },
+        {
+          "name": "Coupage",
+          "amount": 15.0,
+          "unit": "cl",
+          "raw": "15 cl"
+        }
+      ],
+      "section": "composition"
+    },
+    {
+      "name": "Black Label Dose",
+      "category": "BAR -SPIRITUEUX",
+      "kind": "Recipe",
+      "price": 140.0,
+      "priceRaw": "140 DH",
+      "ingredients": [
+        {
+          "name": "Black Label",
+          "amount": 5.0,
+          "unit": "cl",
+          "raw": "5cl"
+        },
+        {
+          "name": "Coupage",
+          "amount": 15.0,
+          "unit": "cl",
+          "raw": "15 cl"
+        }
+      ],
+      "section": "composition"
+    },
+    {
+      "name": "Red Label Dose",
+      "category": "BAR -SPIRITUEUX",
+      "kind": "Recipe",
+      "price": 130.0,
+      "priceRaw": "130 DH",
+      "ingredients": [
+        {
+          "name": "Red Label",
+          "amount": 5.0,
+          "unit": "cl",
+          "raw": "5cl"
+        },
+        {
+          "name": "Coupage",
+          "amount": 15.0,
+          "unit": "cl",
+          "raw": "15 cl"
+        }
+      ],
+      "section": "composition"
+    },
+    {
+      "name": "Ricard Dose",
+      "category": "BAR -SPIRITUEUX",
+      "kind": "Recipe",
+      "price": 95.0,
+      "priceRaw": "95 DH",
+      "ingredients": [
+        {
+          "name": "Ricard",
+          "amount": 5.0,
+          "unit": "cl",
+          "raw": "5cl"
+        },
+        {
+          "name": "Sidi Ali 33 cl",
+          "amount": 33.0,
+          "unit": "cl",
+          "raw": "33 cl"
+        }
+      ],
+      "section": "composition"
+    },
+    {
+      "name": "Pastis 51 Dose",
+      "category": "BAR -SPIRITUEUX",
+      "kind": "Recipe",
+      "price": 95.0,
+      "priceRaw": "95 DH",
+      "ingredients": [
+        {
+          "name": "Pastis 51",
+          "amount": 5.0,
+          "unit": "cl",
+          "raw": "5cl"
+        },
+        {
+          "name": "Sidi Ali 33 cl",
+          "amount": 33.0,
+          "unit": "cl",
+          "raw": "33 cl"
+        }
+      ],
+      "section": "composition"
+    },
+    {
+      "name": "Malibu Dose",
+      "category": "BAR -SPIRITUEUX",
+      "kind": "Recipe",
+      "price": 95.0,
+      "priceRaw": "95 DH",
+      "ingredients": [
+        {
+          "name": "Malibu",
+          "amount": 5.0,
+          "unit": "cl",
+          "raw": "5cl"
+        },
+        {
+          "name": "Coupage",
+          "amount": 15.0,
+          "unit": "cl",
+          "raw": "15 cl"
+        }
+      ],
+      "section": "composition"
+    },
+    {
+      "name": "Tanqueray Dose",
+      "category": "BAR -SPIRITUEUX",
+      "kind": "Recipe",
+      "price": 100.0,
+      "priceRaw": "100 DH",
+      "ingredients": [
+        {
+          "name": "Tanqueray",
+          "amount": 5.0,
+          "unit": "cl",
+          "raw": "5cl"
+        },
+        {
+          "name": "Coupage",
+          "amount": 15.0,
+          "unit": "cl",
+          "raw": "15 cl"
+        }
+      ],
+      "section": "composition"
+    },
+    {
+      "name": "Bacardi Brun Dose",
+      "category": "BAR -SPIRITUEUX",
+      "kind": "Recipe",
+      "price": 140.0,
+      "priceRaw": "140 DH",
+      "ingredients": [
+        {
+          "name": "Bacardi Brun",
+          "amount": 5.0,
+          "unit": "cl",
+          "raw": "5cl"
+        },
+        {
+          "name": "Coupage",
+          "amount": 15.0,
+          "unit": "cl",
+          "raw": "15 cl"
+        }
+      ],
+      "section": "composition"
+    },
+    {
+      "name": "Jack Daniel’s Dose",
+      "category": "BAR -SPIRITUEUX",
+      "kind": "Recipe",
+      "price": 130.0,
+      "priceRaw": "130 DH",
+      "ingredients": [
+        {
+          "name": "Jack Daniel’s",
+          "amount": 5.0,
+          "unit": "cl",
+          "raw": "5 cl"
+        },
+        {
+          "name": "Coupage",
+          "amount": 15.0,
+          "unit": "cl",
+          "raw": "15 cl"
+        }
+      ],
+      "section": "composition"
+    },
+    {
+      "name": "Camino Dose",
+      "category": "BAR -SPIRITUEUX",
+      "kind": "Recipe",
+      "price": 100.0,
+      "priceRaw": "100 dh",
+      "ingredients": [
+        {
+          "name": "Camino",
+          "amount": 5.0,
+          "unit": "cl",
+          "raw": "5 cl"
+        },
+        {
+          "name": "Sel",
+          "amount": 2.0,
+          "unit": "grams",
+          "raw": "2 g"
+        },
+        {
+          "name": "Citron jaune",
+          "amount": 10.0,
+          "unit": "grams",
+          "raw": "10 g"
+        }
+      ],
+      "section": "composition"
+    },
+    {
+      "name": "Martini Blanc Dose",
+      "category": "BAR -SPIRITUEUX",
+      "kind": "Single",
+      "price": 95.0,
+      "priceRaw": "95 DH",
+      "ingredients": [
+        {
+          "name": "Martini Blanc",
+          "amount": 7.0,
+          "unit": "cl",
+          "raw": "7 cl"
+        }
+      ],
+      "section": "composition"
+    },
+    {
+      "name": "Martini Rouge Dose",
+      "category": "BAR -SPIRITUEUX",
+      "kind": "Single",
+      "price": 95.0,
+      "priceRaw": "95 DH",
+      "ingredients": [
+        {
+          "name": "Martini Rouge",
+          "amount": 7.0,
+          "unit": "cl",
+          "raw": "7 cl"
+        }
+      ],
+      "section": "composition"
+    },
+    {
+      "name": "Get 27 dose",
+      "category": "BAR -SPIRITUEUX",
+      "kind": "Single",
+      "price": 95.0,
+      "priceRaw": "95 DH",
+      "ingredients": [
+        {
+          "name": "Get 27",
+          "amount": 5.0,
+          "unit": "cl",
+          "raw": "5 cl"
+        }
+      ],
+      "section": "composition"
+    }
+  ]
+}

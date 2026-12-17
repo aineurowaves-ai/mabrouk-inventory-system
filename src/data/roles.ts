@@ -98,6 +98,8 @@ export const ROLES: RoleConfig[] = [
     description: 'Hotel floor inventory',
     department: 'hotel',
     nav: [
+      { id: 'sales', label: 'Hotel Sales Input', path: '/sales/hotel', icon: 'diamond' },
+      { id: 'sales-history', label: 'Hotel Sales history', path: '/sales-history/hotel', icon: 'history' },
       { id: 'catalog', label: 'Grid catalogue Hotel', path: '/catalog/hotel', icon: 'layout-grid' },
       { id: 'stock', label: 'Hotel Stock table', path: '/stock/hotel', icon: 'refresh' },
       { id: 'cart', label: 'Cart', path: '/cart', icon: 'shopping-cart' },
@@ -120,6 +122,8 @@ export const ROLES: RoleConfig[] = [
     description: 'Cafe catalog & stock',
     department: 'cafe',
     nav: [
+      { id: 'sales', label: 'Cafe Sales Input', path: '/sales/cafe', icon: 'diamond' },
+      { id: 'sales-history', label: 'Cafe Sales history', path: '/sales-history/cafe', icon: 'history' },
       { id: 'catalog', label: 'Grid catalogue Cafe', path: '/catalog/cafe', icon: 'layout-grid' },
       { id: 'cart', label: 'Cart', path: '/cart', icon: 'shopping-cart' },
       { id: 'active-orders', label: 'Active orders (from warehouse)', path: '/orders/from-warehouse', icon: 'layout-grid' },

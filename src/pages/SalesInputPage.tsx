@@ -15,14 +15,39 @@ type Tab = 'grid' | 'cart';
 function recipeMatchesDept(recipe: Recipe | undefined, dept: string): boolean {
   if (!recipe) return true;
   const types = (recipe.warehouseTypes || []).map((t) => t.toLowerCase());
+  const group = String(recipe.group || '').trim().toLowerCase();
+  const d = String(dept || '').toLowerCase();
+
+  // Cafe / Hotel menus are tagged by Recipe group from the Fiche Technique import.
+  if (d === 'cafe') {
+    return group === 'cafe' || types.includes('cafe');
+  }
+  if (d === 'hotel') {
+    return group === 'hotel' || types.includes('hotel');
+  }
+  if (d === 'bar') {
+    if (group === 'hotel') return false;
+    // Cafe-tagged drinks (espresso etc.) still sellable at Bar when goods are Bar/Kitchen.
+    if (group === 'cafe') return types.includes('bar') || types.includes('kitchen');
+    if (!types.length) {
+      return group === 'alcohol drinks' || group === 'wine' || group === 'drinks';
+    }
+    return types.includes('bar') || types.includes('kitchen');
+  }
+  if (d === 'kitchen') {
+    if (group === 'cafe' || group === 'hotel') return false;
+    if (!types.length) return group !== 'alcohol drinks' && group !== 'wine';
+    return types.includes('kitchen');
+  }
   if (!types.length) return true;
-  if (dept === 'bar') return types.includes('bar') || types.includes('kitchen');
-  return types.includes(String(dept).toLowerCase());
+  return types.includes(d);
 }
 
 function warehouseLabel(dept: string): string {
   if (dept === 'bar') return 'Bar';
   if (dept === 'kitchen') return 'Kitchen';
+  if (dept === 'cafe') return 'Cafe';
+  if (dept === 'hotel') return 'Hotel';
   return dept ? dept.charAt(0).toUpperCase() + dept.slice(1) : 'Kitchen';
 }
 

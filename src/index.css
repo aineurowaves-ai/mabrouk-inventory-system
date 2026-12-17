@@ -1788,11 +1788,28 @@ td.btn-row {
   white-space: nowrap;
   min-height: 42px;
   padding-inline: 18px;
+  margin-left: auto;
 }
 
 .shopping-go-cart .shopping-tab-badge {
   background: #faf8f5;
   color: var(--ink);
+}
+
+.shopping-toolbar .stock-count {
+  margin-right: 4px;
+}
+
+.shopping-table .col-order-qty {
+  width: 96px;
+}
+
+.shopping-table .col-order-qty .qty-input {
+  width: 72px;
+}
+
+.shopping-table .col-actions {
+  width: 120px;
 }
 
 .shopping-cart-actions {

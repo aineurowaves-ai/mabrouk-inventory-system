@@ -14,10 +14,24 @@
 | Layer | Responsibility |
 |-------|----------------|
 | React UI + `workflow.js` | Softr-style field writes (Cart status, Writeoff, Manual update, Sales Status, …) |
-| Airtable Automations | Writeoff / Manual update / shop Order Received / sales BOM side-effects |
+| Airtable Automations | Writeoff / Manual update / shop Order Received |
 | **WH Requests Accept/Move** | **App-side** (always): create `Logs_General` + dept `Logs_*` (Inventory/Amount are rollups) |
+| **Sales confirm** | **App-side** (always): expand recipe BOM (incl. sub-recipes) → `Logs_{Dept}` `Movement_type=Consumption`, `Amount` negative |
 
-Express **does not** create Logs_* / BOM cart lines for Writeoff/Sales when Automations are ON — avoids double processing.
+Express **does not** create Logs_* for Writeoff when Automations are ON — avoids double processing. Sales stock is always written in-app — **disable** any Airtable automation that also consumes on Sales `Status=Confirmed`.
+
+Dept qty (`Amount` / `Amount In Bar`) is a plain **SUM** of `Logs_*.Amount`: inbound from WH is positive; Writeoff / Consumption must be **negative**.
+
+## Cafe / Hotel Sales menus
+
+Imported from Excel sheets `Café` and `Hotel ` (`scripts/_parse_cafe_hotel_xlsx.py` → `import-cafe-hotel-recipes.mjs`).
+
+| Dept | Recipe group | Sales Input |
+|------|--------------|-------------|
+| Cafe | `Cafe` | `/sales/cafe` — drinks from Café sheet |
+| Hotel | `Hotel` | `/sales/hotel` — kits `DEPART` / `Recouche` / `VIP` + Hygiène singles |
+
+Filter is by Recipe group (and ingredient warehouse lookup). Confirming a sale debits that department’s `Logs_*` via BOM expand.
 
 ### Dept request Accept → stock (warehouse accounting)
 

@@ -1,5 +1,5 @@
-import { useMemo, useState } from 'react';
-import { Plus, Trash2 } from 'lucide-react';
+import { Fragment, useMemo, useState } from 'react';
+import { Plus, Search, Trash2 } from 'lucide-react';
 import { useAuth } from '../context/AuthContext';
 import { useInventory } from '../context/InventoryContext';
 import { useLanguage } from '../context/LanguageContext';
@@ -8,6 +8,8 @@ import { PageHeader, EmptyState } from '../components/PageHeader';
 import { groupByCategory } from '../utils/groupByCategory';
 
 type ShopTab = 'catalogue' | 'cart';
+
+const SHOP_CATALOGUE_COLS = 6;
 
 export function ShoppingPage() {
   const { role, email } = useAuth();
@@ -50,7 +52,8 @@ export function ShoppingPage() {
       return (
         item.name.toLowerCase().includes(q) ||
         item.category?.toLowerCase().includes(q) ||
-        item.sku?.toLowerCase().includes(q)
+        item.sku?.toLowerCase().includes(q) ||
+        (item.warehouseTypes || []).some((type) => type.toLowerCase().includes(q))
       );
     });
   }, [inventory, search, categoryFilter]);
@@ -142,104 +145,135 @@ export function ShoppingPage() {
 
       {tab === 'catalogue' ? (
         <section>
-          <div className="shopping-catalogue-controls">
-            <div className="shopping-catalogue-filters">
-              <label className="field shopping-search">
-                <span>{t('common.search')}</span>
+          {inventory.length > 0 && (
+            <div className="stock-toolbar shopping-toolbar">
+              <label className="stock-search">
+                <Search size={16} aria-hidden />
+                <span className="sr-only">{t('common.search')}</span>
                 <input
                   value={search}
                   onChange={(e) => setSearch(e.target.value)}
-                  placeholder={t('common.searchPh')}
+                  placeholder={t('common.stockSearchPh')}
+                  autoComplete="off"
                 />
               </label>
-              <FilterDropdown
-                label={t('common.category')}
-                options={categoryOptions}
-                value={categoryFilter}
-                onChange={setCategoryFilter}
-                allLabel={t('common.allCategories')}
-              />
+              <div className="stock-filters">
+                <FilterDropdown
+                  label={t('common.category')}
+                  options={categoryOptions}
+                  value={categoryFilter}
+                  onChange={setCategoryFilter}
+                  allLabel={t('common.allCategories')}
+                />
+              </div>
+              <span className="stock-count muted">
+                {t('common.showingCount', {
+                  shown: String(filtered.length),
+                  total: String(inventory.length),
+                })}
+              </span>
+              <button
+                type="button"
+                className="btn btn-primary shopping-go-cart"
+                onClick={() => setTab('cart')}
+              >
+                {t('common.goToCart')}
+                {cartCount > 0 && (
+                  <span className="shopping-tab-badge">{cartCount}</span>
+                )}
+              </button>
             </div>
-            <button
-              type="button"
-              className="btn btn-primary shopping-go-cart"
-              onClick={() => setTab('cart')}
-            >
-              {t('common.goToCart')}
-              {cartCount > 0 && (
-                <span className="shopping-tab-badge">{cartCount}</span>
-              )}
-            </button>
-          </div>
+          )}
 
           {inventory.length === 0 ? (
             <EmptyState message={t('common.noGoods')} />
           ) : filtered.length === 0 ? (
             <EmptyState message={t('common.noSearchResults')} />
           ) : (
-            <div className="catalog-by-category">
-              {grouped.map((group) => (
-                <section key={group.category} className="catalog-category-section">
-                  <header className="category-group-heading">
-                    <h2 className="category-group-label">{group.category}</h2>
-                    <span className="category-group-count muted">
-                      {group.items.length}
-                    </span>
-                  </header>
-                  <div className="catalog-grid">
-                    {group.items.map((item) => (
-                      <article key={item.id} className="catalog-card">
-                        <div
-                          className={`catalog-card-media${item.imageUrl ? '' : ' is-empty'}`}
-                        >
-                          {item.imageUrl ? (
-                            <img src={item.imageUrl} alt={item.name} loading="lazy" />
-                          ) : (
-                            <span>{t('common.noPhoto')}</span>
-                          )}
-                          {item.category && (
-                            <span className="chip catalog-card-tag">{item.category}</span>
-                          )}
-                        </div>
-                        <h3>{item.name}</h3>
-                        <p className="muted">
-                          {t('common.currentStorage', {
-                            qty: item.quantity,
-                            unit: item.unit,
-                          })}
-                        </p>
-                        <p className="muted">
-                          {t('common.maxStorageLine', {
-                            value: item.maxStorage ?? '—',
-                          })}
-                        </p>
-                        <div className="qty-row" style={{ marginBottom: 8 }}>
-                          <input
-                            className="qty-input"
-                            type="number"
-                            min={1}
-                            value={amounts[item.id] ?? 1}
-                            onChange={(e) =>
-                              setAmounts((p) => ({
-                                ...p,
-                                [item.id]: Number(e.target.value) || 1,
-                              }))
-                            }
-                          />
-                          <span className="muted">{item.unit}</span>
-                        </div>
-                        <button
-                          type="button"
-                          className="btn btn-secondary"
-                          onClick={() => addToCart(item)}
-                        >
-                          <Plus size={16} /> {t('common.toCart')}
-                        </button>
-                      </article>
-                    ))}
-                  </div>
-                </section>
-              ))}
+            <div className="table-wrap">
+              <table className="data-table stock-table stock-table--main shopping-table">
+                <thead>
+                  <tr>
+                    <th className="col-item">{t('common.item')}</th>
+                    <th className="col-unit">{t('common.unit')}</th>
+                    <th className="col-qty">{t('common.qty')}</th>
+                    <th className="col-max">{t('common.max')}</th>
+                    <th className="col-order-qty">{t('common.amount')}</th>
+                    <th className="col-actions">{t('common.actions')}</th>
+                  </tr>
+                </thead>
+                <tbody>
+                  {grouped.map((group) => (
+                    <Fragment key={`cat-${group.category}`}>
+                      <tr className="category-group-row">
+                        <td colSpan={SHOP_CATALOGUE_COLS}>
+                          <span className="category-group-label">{group.category}</span>
+                          <span className="category-group-count muted">
+                            {group.items.length}
+                          </span>
+                        </td>
+                      </tr>
+                      {group.items.map((item) => (
+                        <tr key={item.id}>
+                          <td className="col-item">
+                            <div className="stock-item">
+                              {item.imageUrl ? (
+                                <img
+                                  className="stock-item-thumb"
+                                  src={item.imageUrl}
+                                  alt=""
+                                  loading="lazy"
+                                />
+                              ) : (
+                                <span className="stock-item-thumb is-empty" aria-hidden>
+                                  {t('common.noPhoto')}
+                                </span>
+                              )}
+                              <div className="stock-item-meta">
+                                <strong title={item.name}>{item.name}</strong>
+                                {item.category && (
+                                  <span className="muted">{item.category}</span>
+                                )}
+                              </div>
+                            </div>
+                          </td>
+                          <td className="col-unit">{item.unit}</td>
+                          <td className="col-qty">
+                            <strong>{item.quantity}</strong>
+                          </td>
+                          <td className="col-max">{item.maxStorage ?? '—'}</td>
+                          <td className="col-order-qty">
+                            <input
+                              className="qty-input"
+                              type="number"
+                              min={1}
+                              step="any"
+                              value={amounts[item.id] ?? 1}
+                              onChange={(e) =>
+                                setAmounts((p) => ({
+                                  ...p,
+                                  [item.id]: Number(e.target.value) || 1,
+                                }))
+                              }
+                            />
+                          </td>
+                          <td className="col-actions">
+                            <div className="stock-actions">
+                              <button
+                                type="button"
+                                className="btn btn-secondary btn-compact"
+                                onClick={() => addToCart(item)}
+                              >
+                                <Plus size={14} /> {t('common.toCart')}
+                              </button>
+                            </div>
+                          </td>
+                        </tr>
+                      ))}
+                    </Fragment>
+                  ))}
+                </tbody>
+              </table>
             </div>
           )}
         </section>

@@ -1,0 +1,1219 @@
+{
+  "summary": {
+    "cafe": 27,
+    "hotel": 24,
+    "cafeNames": [
+      "Espresso",
+      "Cafe Allonge",
+      "Cafe au Lait",
+      "Cafe Cappuccino",
+      "Moitié moitié",
+      "Thé à la Menthe",
+      "Thé Noir lipton",
+      "Nespresso",
+      "Thé au Gingembre",
+      "Jus D'orange",
+      "Jus d'avocat",
+      "Jus carotte",
+      "Citron Gingembre",
+      "Sirop de menthe",
+      "Sirop de grenadine",
+      "Sprite Canette",
+      "Coca-Cola 33 cl",
+      "Coca-Cola Zéro 33 cl",
+      "Schweppes Tonic 33 cl",
+      "Schweppes Citron 33 cl",
+      "Orangina",
+      "Hawai 33 cl",
+      "Sidi Ali Bouteille / Entière",
+      "Oulmès 100 cl",
+      "Sidi Ali 33 cl",
+      "Sidi Ali 50 cl",
+      "Oulmès 50 cl"
+    ],
+    "hotelNames": [
+      "DEPART",
+      "Recouche",
+      "VIP",
+      "Mouchoirs",
+      "Serviettes",
+      "Gants",
+      "Sac poubelle",
+      "Serpillière en coton",
+      "Papier hygiénique",
+      "Eau de Javel 5 L",
+      "Détergent Ariel",
+      "Dégraissant",
+      "Baigon",
+      "Acide nitrique",
+      "Goutte à Goutte",
+      "Savon liquide",
+      "Torchons",
+      "Balai",
+      "Frottoir",
+      "Sidi Ali 33 cl",
+      "Sanicrè",
+      "Raclette",
+      "Produits de toilette",
+      "Éponge à vaisselle"
+    ],
+    "hotelKits": {
+      "DEPART": 12,
+      "Recouche": 9,
+      "VIP": 11
+    }
+  },
+  "cafe": [
+    {
+      "name": "Espresso",
+      "category": "BOISSON CHAUDE",
+      "kind": "Recipe",
+      "price": 25.0,
+      "priceRaw": "25 dh",
+      "ingredients": [
+        {
+          "name": "Sucre sachet",
+          "amount": 1.0,
+          "unit": "pc",
+          "raw": "1 pièce"
+        },
+        {
+          "name": "Café en grain",
+          "amount": 12.0,
+          "unit": "grams",
+          "raw": "12 g"
+        }
+      ],
+      "department": "cafe"
+    },
+    {
+      "name": "Cafe Allonge",
+      "category": "BOISSON CHAUDE",
+      "kind": "Recipe",
+      "price": 28.0,
+      "priceRaw": "28 dh",
+      "ingredients": [
+        {
+          "name": "Sucre Sachet",
+          "amount": 1.0,
+          "unit": "pc",
+          "raw": "1 pièce"
+        },
+        {
+          "name": "Café en grain",
+          "amount": 12.0,
+          "unit": "grams",
+          "raw": "12 g"
+        }
+      ],
+      "department": "cafe"
+    },
+    {
+      "name": "Cafe au Lait",
+      "category": "BOISSON CHAUDE",
+      "kind": "Recipe",
+      "price": 25.0,
+      "priceRaw": "25 dh",
+      "ingredients": [
+        {
+          "name": "Sucre sachet",
+          "amount": 1.0,
+          "unit": "pc",
+          "raw": "1 pièce"
+        },
+        {
+          "name": "Lait",
+          "amount": 12.0,
+          "unit": "cl",
+          "raw": "12 cl"
+        },
+        {
+          "name": "Café en grain",
+          "amount": 6.0,
+          "unit": "grams",
+          "raw": "6 g"
+        }
+      ],
+      "department": "cafe"
+    },
+    {
+      "name": "Cafe Cappuccino",
+      "category": "BOISSON CHAUDE",
+      "kind": "Recipe",
+      "price": 30.0,
+      "priceRaw": "30 dh",
+      "ingredients": [
+        {
+          "name": "Sucre sachet",
+          "amount": 1.0,
+          "unit": "pc",
+          "raw": "1 pièce"
+        },
+        {
+          "name": "Nesquik",
+          "amount": 1.0,
+          "unit": "grams",
+          "raw": "1 g"
+        },
+        {
+          "name": "Lait",
+          "amount": 12.0,
+          "unit": "cl",
+          "raw": "12 cl"
+        },
+        {
+          "name": "Café en grain",
+          "amount": 6.0,
+          "unit": "grams",
+          "raw": "6 g"
+        }
+      ],
+      "department": "cafe"
+    },
+    {
+      "name": "Moitié moitié",
+      "category": "Cafe",
+      "kind": "Recipe",
+      "price": 25.0,
+      "priceRaw": "25 dh",
+      "ingredients": [
+        {
+          "name": "Lait",
+          "amount": 6.0,
+          "unit": "cl",
+          "raw": "6 cl"
+        },
+        {
+          "name": "Café en grain",
+          "amount": 12.0,
+          "unit": "grams",
+          "raw": "12 g"
+        },
+        {
+          "name": "Sucre sachet",
+          "amount": 1.0,
+          "unit": "pc",
+          "raw": "1 pièce"
+        }
+      ],
+      "department": "cafe"
+    },
+    {
+      "name": "Thé à la Menthe",
+      "category": "BOISSON CHAUDE",
+      "kind": "Recipe",
+      "price": 25.0,
+      "priceRaw": "25 dh",
+      "ingredients": [
+        {
+          "name": "Sucre en gros morceaux",
+          "amount": 28.0,
+          "unit": "grams",
+          "raw": "28 g"
+        },
+        {
+          "name": "Thé vert",
+          "amount": 10.0,
+          "unit": "grams",
+          "raw": "10 g"
+        },
+        {
+          "name": "Menthe",
+          "amount": 15.0,
+          "unit": "grams",
+          "raw": "15 g"
+        }
+      ],
+      "department": "cafe"
+    },
+    {
+      "name": "Thé Noir lipton",
+      "category": "BOISSON CHAUDE",
+      "kind": "Recipe",
+      "price": 30.0,
+      "priceRaw": "30 dh",
+      "ingredients": [
+        {
+          "name": "Sucre sachet",
+          "amount": 1.0,
+          "unit": "pc",
+          "raw": "1 pièce"
+        },
+        {
+          "name": "Thé noir lipton",
+          "amount": 1,
+          "unit": "1 sachet 2g",
+          "raw": "1 sachet 2g"
+        }
+      ],
+      "department": "cafe"
+    },
+    {
+      "name": "Nespresso",
+      "category": "BOISSON CHAUDE",
+      "kind": "Recipe",
+      "price": 28.0,
+      "priceRaw": "28 dh",
+      "ingredients": [
+        {
+          "name": "Sucre sachet",
+          "amount": 1.0,
+          "unit": "pc",
+          "raw": "1 pièce"
+        },
+        {
+          "name": "Sidi Ali 150 cl",
+          "amount": 12.0,
+          "unit": "cl",
+          "raw": "12 cl"
+        },
+        {
+          "name": "Capsule",
+          "amount": 1.0,
+          "unit": "pc",
+          "raw": "1 pièce"
+        }
+      ],
+      "department": "cafe"
+    },
+    {
+      "name": "Thé au Gingembre",
+      "category": "BOISSON CHAUDE",
+      "kind": "Recipe",
+      "price": 30.0,
+      "priceRaw": "30 dh",
+      "ingredients": [
+        {
+          "name": "Sucre en gros morceaux",
+          "amount": 28.0,
+          "unit": "grams",
+          "raw": "28 g"
+        },
+        {
+          "name": "Gingembre moulu",
+          "amount": 8.0,
+          "unit": "grams",
+          "raw": "8 g"
+        },
+        {
+          "name": "Thé vert",
+          "amount": 10.0,
+          "unit": "grams",
+          "raw": "10 g"
+        }
+      ],
+      "department": "cafe"
+    },
+    {
+      "name": "Jus D'orange",
+      "category": "SOFT DRINK",
+      "kind": "Recipe",
+      "price": 25.0,
+      "priceRaw": "25 dh",
+      "ingredients": [
+        {
+          "name": "Orange",
+          "amount": 666.0,
+          "unit": "grams",
+          "raw": "666 g"
+        }
+      ],
+      "department": "cafe"
+    },
+    {
+      "name": "Jus d'avocat",
+      "category": "SOFT DRINK",
+      "kind": "Recipe",
+      "price": 35.0,
+      "priceRaw": "35 dh",
+      "ingredients": [
+        {
+          "name": "Lait",
+          "amount": 20.0,
+          "unit": "cl",
+          "raw": "20 cl"
+        },
+        {
+          "name": "Avocat",
+          "amount": 100.0,
+          "unit": "grams",
+          "raw": "100 g"
+        },
+        {
+          "name": "Sucre granulé",
+          "amount": 20.0,
+          "unit": "grams",
+          "raw": "20 g"
+        }
+      ],
+      "department": "cafe"
+    },
+    {
+      "name": "Jus carotte",
+      "category": "SOFT DRINK",
+      "kind": "Recipe",
+      "price": 30.0,
+      "priceRaw": "30 dh",
+      "ingredients": [
+        {
+          "name": "Carotte",
+          "amount": 100.0,
+          "unit": "grams",
+          "raw": "100 g"
+        },
+        {
+          "name": "Orange",
+          "amount": 333.0,
+          "unit": "grams",
+          "raw": "333 g"
+        },
+        {
+          "name": "Sucre granulé",
+          "amount": 20.0,
+          "unit": "grams",
+          "raw": "20 g"
+        }
+      ],
+      "department": "cafe"
+    },
+    {
+      "name": "Citron Gingembre",
+      "category": "SOFT DRINK",
+      "kind": "Recipe",
+      "price": 50.0,
+      "priceRaw": "50 DH",
+      "ingredients": [
+        {
+          "name": "Gingembre frais",
+          "amount": 15.0,
+          "unit": "grams",
+          "raw": "15 g"
+        },
+        {
+          "name": "Citron jaune",
+          "amount": 45.0,
+          "unit": "grams",
+          "raw": "45 g"
+        },
+        {
+          "name": "Sucre granulé",
+          "amount": 20.0,
+          "unit": "grams",
+          "raw": "20 g"
+        },
+        {
+          "name": "Sidi Ali 150 cl",
+          "amount": 20.0,
+          "unit": "cl",
+          "raw": "20 cl"
+        }
+      ],
+      "department": "cafe"
+    },
+    {
+      "name": "Sirop de menthe",
+      "category": "Cafe",
+      "kind": "Recipe",
+      "price": 4.0,
+      "priceRaw": "4 dh",
+      "ingredients": [
+        {
+          "name": "Sirop de menthe 75 cl",
+          "amount": 5.0,
+          "unit": "cl",
+          "raw": "5 cl"
+        }
+      ],
+      "department": "cafe"
+    },
+    {
+      "name": "Sirop de grenadine",
+      "category": "Cafe",
+      "kind": "Recipe",
+      "price": 4.0,
+      "priceRaw": "4 dh",
+      "ingredients": [
+        {
+          "name": "Sirop de grenadine 75 cl",
+          "amount": 5.0,
+          "unit": "cl",
+          "raw": "5 cl"
+        }
+      ],
+      "department": "cafe"
+    },
+    {
+      "name": "Sprite Canette",
+      "category": "Cafe",
+      "kind": "Single",
+      "price": 30.0,
+      "priceRaw": "30 dh",
+      "ingredients": [
+        {
+          "name": "Sprite Canette",
+          "amount": 1.0,
+          "unit": "pc",
+          "raw": "1 pièce"
+        }
+      ],
+      "department": "cafe"
+    },
+    {
+      "name": "Coca-Cola 33 cl",
+      "category": "Cafe",
+      "kind": "Single",
+      "price": 30.0,
+      "priceRaw": "30 dh",
+      "ingredients": [
+        {
+          "name": "Coca-Cola Canette",
+          "amount": 1.0,
+          "unit": "pc",
+          "raw": "1 pièce"
+        }
+      ],
+      "department": "cafe"
+    },
+    {
+      "name": "Coca-Cola Zéro 33 cl",
+      "category": "Cafe",
+      "kind": "Single",
+      "price": 30.0,
+      "priceRaw": "30 dh",
+      "ingredients": [
+        {
+          "name": "Coca-Cola Zéro Canette",
+          "amount": 1.0,
+          "unit": "pc",
+          "raw": "1 pièce"
+        }
+      ],
+      "department": "cafe"
+    },
+    {
+      "name": "Schweppes Tonic 33 cl",
+      "category": "Cafe",
+      "kind": "Single",
+      "price": 30.0,
+      "priceRaw": "30 dh",
+      "ingredients": [
+        {
+          "name": "Schweppes Tonic Canette",
+          "amount": 1.0,
+          "unit": "pc",
+          "raw": "1 pièce"
+        }
+      ],
+      "department": "cafe"
+    },
+    {
+      "name": "Schweppes Citron 33 cl",
+      "category": "Cafe",
+      "kind": "Single",
+      "price": 30.0,
+      "priceRaw": "30 dh",
+      "ingredients": [
+        {
+          "name": "Schweppes Citron Canette",
+          "amount": 1.0,
+          "unit": "pc",
+          "raw": "1 pièce"
+        }
+      ],
+      "department": "cafe"
+    },
+    {
+      "name": "Orangina",
+      "category": "Cafe",
+      "kind": "Single",
+      "price": 30.0,
+      "priceRaw": "30 dh",
+      "ingredients": [
+        {
+          "name": "Orangina",
+          "amount": 1.0,
+          "unit": "pc",
+          "raw": "1 pièce"
+        }
+      ],
+      "department": "cafe"
+    },
+    {
+      "name": "Hawai 33 cl",
+      "category": "Cafe",
+      "kind": "Recipe",
+      "price": 30.0,
+      "priceRaw": "30 dh",
+      "ingredients": [
+        {
+          "name": "Hawai Tropical",
+          "amount": 1.0,
+          "unit": "pc",
+          "raw": "1 pièce"
+        }
+      ],
+      "department": "cafe"
+    },
+    {
+      "name": "Sidi Ali Bouteille / Entière",
+      "category": "Cafe",
+      "kind": "Recipe",
+      "price": 30.0,
+      "priceRaw": "30 dh",
+      "ingredients": [
+        {
+          "name": "Sidi Ali 150 cl",
+          "amount": 150.0,
+          "unit": "cl",
+          "raw": "150 Cl"
+        }
+      ],
+      "department": "cafe"
+    },
+    {
+      "name": "Oulmès 100 cl",
+      "category": "Cafe",
+      "kind": "Single",
+      "price": 30.0,
+      "priceRaw": "30 dh",
+      "ingredients": [
+        {
+          "name": "Oulmès 100 cl",
+          "amount": 100.0,
+          "unit": "cl",
+          "raw": "100 Cl"
+        }
+      ],
+      "department": "cafe"
+    },
+    {
+      "name": "Sidi Ali 33 cl",
+      "category": "Cafe",
+      "kind": "Single",
+      "price": 20.0,
+      "priceRaw": "20 DH",
+      "ingredients": [
+        {
+          "name": "Sidi Ali 33 cl",
+          "amount": 1.0,
+          "unit": "pc",
+          "raw": "1 pièce"
+        }
+      ],
+      "department": "cafe"
+    },
+    {
+      "name": "Sidi Ali 50 cl",
+      "category": "Cafe",
+      "kind": "Single",
+      "price": 20.0,
+      "priceRaw": "20DH",
+      "ingredients": [
+        {
+          "name": "Sidi Ali 50 cl",
+          "amount": 1.0,
+          "unit": "pc",
+          "raw": "1 pièce"
+        }
+      ],
+      "department": "cafe"
+    },
+    {
+      "name": "Oulmès 50 cl",
+      "category": "Cafe",
+      "kind": "Single",
+      "price": 20.0,
+      "priceRaw": "20 DH",
+      "ingredients": [
+        {
+          "name": "Oulmès 50 cl",
+          "amount": 1.0,
+          "unit": "pc",
+          "raw": "1 pièce"
+        }
+      ],
+      "department": "cafe"
+    }
+  ],
+  "hotel": [
+    {
+      "name": "DEPART",
+      "category": "DEPART",
+      "kind": "Recipe",
+      "price": 0,
+      "priceRaw": "",
+      "ingredients": [
+        {
+          "name": "Eau de Javel",
+          "amount": 15.0,
+          "unit": "cl",
+          "raw": "15 cl"
+        },
+        {
+          "name": "Goutte à Goutte",
+          "amount": 33.0,
+          "unit": "cl",
+          "raw": "33 cl"
+        },
+        {
+          "name": "Sanicrè",
+          "amount": 33.0,
+          "unit": "cl",
+          "raw": "33 cl"
+        },
+        {
+          "name": "Fraîcheur",
+          "amount": 0.03333333333333333,
+          "unit": "pc",
+          "raw": "1 / 30"
+        },
+        {
+          "name": "Tide",
+          "amount": 20.0,
+          "unit": "grams",
+          "raw": "20 g"
+        },
+        {
+          "name": "Ajax",
+          "amount": 0.03333333333333333,
+          "unit": "pc",
+          "raw": "1 / 30"
+        },
+        {
+          "name": "Produits de toilette",
+          "amount": 0.1,
+          "unit": "pc",
+          "raw": "1 / 10"
+        },
+        {
+          "name": "Acide nitrique",
+          "amount": 33.0,
+          "unit": "cl",
+          "raw": "33 cl"
+        },
+        {
+          "name": "Papier hygiénique",
+          "amount": 0.0625,
+          "unit": "pc",
+          "raw": "2 /32"
+        },
+        {
+          "name": "Sidi Ali 33 cl",
+          "amount": 2.0,
+          "unit": "pc",
+          "raw": "2.0"
+        },
+        {
+          "name": "Mouchoirs",
+          "amount": 1.0,
+          "unit": "pc",
+          "raw": "1.0"
+        },
+        {
+          "name": "Baigon",
+          "amount": 0.3333333333333333,
+          "unit": "pc",
+          "raw": "1 / 3"
+        }
+      ],
+      "department": "hotel"
+    },
+    {
+      "name": "Recouche",
+      "category": "Recouche",
+      "kind": "Recipe",
+      "price": 0,
+      "priceRaw": "",
+      "ingredients": [
+        {
+          "name": "Eau de Javel",
+          "amount": 7.5,
+          "unit": "cl",
+          "raw": "7,5 cl"
+        },
+        {
+          "name": "Goutte à Goutte",
+          "amount": 16.5,
+          "unit": "cl",
+          "raw": "16,5 cl"
+        },
+        {
+          "name": "Sanicrè",
+          "amount": 16.5,
+          "unit": "cl",
+          "raw": "16,5 cl"
+        },
+        {
+          "name": "Fraîcheur",
+          "amount": 0.03333333333333333,
+          "unit": "pc",
+          "raw": "1 / 30"
+        },
+        {
+          "name": "Tide",
+          "amount": 10.0,
+          "unit": "grams",
+          "raw": "10 g"
+        },
+        {
+          "name": "Ajax",
+          "amount": 0.03333333333333333,
+          "unit": "pc",
+          "raw": "1 / 30"
+        },
+        {
+          "name": "Produits de toilette",
+          "amount": 0.1,
+          "unit": "pc",
+          "raw": "1 / 10"
+        },
+        {
+          "name": "Papier hygiénique",
+          "amount": 0.0625,
+          "unit": "pc",
+          "raw": "2 /32"
+        },
+        {
+          "name": "Sidi Ali 33 cl",
+          "amount": 2.0,
+          "unit": "pc",
+          "raw": "2.0"
+        }
+      ],
+      "department": "hotel"
+    },
+    {
+      "name": "VIP",
+      "category": "VIP",
+      "kind": "Recipe",
+      "price": 0,
+      "priceRaw": "",
+      "ingredients": [
+        {
+          "name": "Amandes",
+          "amount": 65.0,
+          "unit": "grams",
+          "raw": "65 g"
+        },
+        {
+          "name": "Pistaches",
+          "amount": 66.0,
+          "unit": "grams",
+          "raw": "66 g"
+        },
+        {
+          "name": "Noix",
+          "amount": 65.0,
+          "unit": "grams",
+          "raw": "65 g"
+        },
+        {
+          "name": "Bananes",
+          "amount": 254.0,
+          "unit": "grams",
+          "raw": "254 g"
+        },
+        {
+          "name": "Pommes",
+          "amount": 405.0,
+          "unit": "grams",
+          "raw": "405 g"
+        },
+        {
+          "name": "Oranges",
+          "amount": 380.0,
+          "unit": "grams",
+          "raw": "380 g"
+        },
+        {
+          "name": "Poire",
+          "amount": 360.0,
+          "unit": "grams",
+          "raw": "360 g"
+        },
+        {
+          "name": "Raisin",
+          "amount": 250.0,
+          "unit": "grams",
+          "raw": "250 g"
+        },
+        {
+          "name": "Coca-Cola Canette",
+          "amount": 2.0,
+          "unit": "pc",
+          "raw": "2.0"
+        },
+        {
+          "name": "Hawai Tropical",
+          "amount": 2.0,
+          "unit": "pc",
+          "raw": "2.0"
+        },
+        {
+          "name": "Oulmès 50 cl",
+          "amount": 2.0,
+          "unit": "pc",
+          "raw": "2.0"
+        }
+      ],
+      "department": "hotel"
+    },
+    {
+      "name": "Mouchoirs",
+      "category": "Hygiène",
+      "kind": "Single",
+      "price": 0,
+      "priceRaw": "",
+      "unitHint": "Pièce",
+      "ingredients": [
+        {
+          "name": "Mouchoirs",
+          "amount": 1,
+          "unit": "pc",
+          "raw": "1"
+        }
+      ],
+      "department": "hotel"
+    },
+    {
+      "name": "Serviettes",
+      "category": "Hygiène",
+      "kind": "Single",
+      "price": 0,
+      "priceRaw": "",
+      "unitHint": "Pièce",
+      "ingredients": [
+        {
+          "name": "Serviettes",
+          "amount": 1,
+          "unit": "pc",
+          "raw": "1"
+        }
+      ],
+      "department": "hotel"
+    },
+    {
+      "name": "Gants",
+      "category": "Hygiène",
+      "kind": "Single",
+      "price": 0,
+      "priceRaw": "",
+      "unitHint": "Paquet",
+      "ingredients": [
+        {
+          "name": "Gants",
+          "amount": 1,
+          "unit": "pc",
+          "raw": "1"
+        }
+      ],
+      "department": "hotel"
+    },
+    {
+      "name": "Sac poubelle",
+      "category": "Hygiène",
+      "kind": "Single",
+      "price": 0,
+      "priceRaw": "",
+      "unitHint": "kg",
+      "ingredients": [
+        {
+          "name": "Sac poubelle",
+          "amount": 1,
+          "unit": "pc",
+          "raw": "1"
+        }
+      ],
+      "department": "hotel"
+    },
+    {
+      "name": "Serpillière en coton",
+      "category": "Hygiène",
+      "kind": "Single",
+      "price": 0,
+      "priceRaw": "",
+      "unitHint": "Pièce",
+      "ingredients": [
+        {
+          "name": "Serpillière en coton",
+          "amount": 1,
+          "unit": "pc",
+          "raw": "1"
+        }
+      ],
+      "department": "hotel"
+    },
+    {
+      "name": "Papier hygiénique",
+      "category": "Hygiène",
+      "kind": "Single",
+      "price": 0,
+      "priceRaw": "",
+      "unitHint": "Paquet",
+      "ingredients": [
+        {
+          "name": "Papier hygiénique",
+          "amount": 1,
+          "unit": "pc",
+          "raw": "1"
+        }
+      ],
+      "department": "hotel"
+    },
+    {
+      "name": "Eau de Javel 5 L",
+      "category": "Hygiène",
+      "kind": "Single",
+      "price": 0,
+      "priceRaw": "",
+      "unitHint": "L",
+      "ingredients": [
+        {
+          "name": "Eau de Javel 5 L",
+          "amount": 1,
+          "unit": "pc",
+          "raw": "1"
+        }
+      ],
+      "department": "hotel"
+    },
+    {
+      "name": "Détergent Ariel",
+      "category": "Hygiène",
+      "kind": "Single",
+      "price": 0,
+      "priceRaw": "",
+      "unitHint": "kg",
+      "ingredients": [
+        {
+          "name": "Détergent Ariel",
+          "amount": 1,
+          "unit": "pc",
+          "raw": "1"
+        }
+      ],
+      "department": "hotel"
+    },
+    {
+      "name": "Dégraissant",
+      "category": "Hygiène",
+      "kind": "Single",
+      "price": 0,
+      "priceRaw": "",
+      "unitHint": "Pièce",
+      "ingredients": [
+        {
+          "name": "Dégraissant",
+          "amount": 1,
+          "unit": "pc",
+          "raw": "1"
+        }
+      ],
+      "department": "hotel"
+    },
+    {
+      "name": "Baigon",
+      "category": "Hygiène",
+      "kind": "Single",
+      "price": 0,
+      "priceRaw": "",
+      "unitHint": "Pièce",
+      "ingredients": [
+        {
+          "name": "Baigon",
+          "amount": 1,
+          "unit": "pc",
+          "raw": "1"
+        }
+      ],
+      "department": "hotel"
+    },
+    {
+      "name": "Acide nitrique",
+      "category": "Hygiène",
+      "kind": "Single",
+      "price": 0,
+      "priceRaw": "",
+      "unitHint": "L",
+      "ingredients": [
+        {
+          "name": "Acide nitrique",
+          "amount": 1,
+          "unit": "pc",
+          "raw": "1"
+        }
+      ],
+      "department": "hotel"
+    },
+    {
+      "name": "Goutte à Goutte",
+      "category": "Hygiène",
+      "kind": "Single",
+      "price": 0,
+      "priceRaw": "",
+      "unitHint": "Pièce",
+      "ingredients": [
+        {
+          "name": "Goutte à Goutte",
+          "amount": 1,
+          "unit": "pc",
+          "raw": "1"
+        }
+      ],
+      "department": "hotel"
+    },
+    {
+      "name": "Savon liquide",
+      "category": "Hygiène",
+      "kind": "Single",
+      "price": 0,
+      "priceRaw": "",
+      "unitHint": "L",
+      "ingredients": [
+        {
+          "name": "Savon liquide",
+          "amount": 1,
+          "unit": "pc",
+          "raw": "1"
+        }
+      ],
+      "department": "hotel"
+    },
+    {
+      "name": "Torchons",
+      "category": "Hygiène",
+      "kind": "Single",
+      "price": 0,
+      "priceRaw": "",
+      "unitHint": "Pièce",
+      "ingredients": [
+        {
+          "name": "Torchons",
+          "amount": 1,
+          "unit": "pc",
+          "raw": "1"
+        }
+      ],
+      "department": "hotel"
+    },
+    {
+      "name": "Balai",
+      "category": "Hygiène",
+      "kind": "Single",
+      "price": 0,
+      "priceRaw": "",
+      "unitHint": "Pièce",
+      "ingredients": [
+        {
+          "name": "Balai",
+          "amount": 1,
+          "unit": "pc",
+          "raw": "1"
+        }
+      ],
+      "department": "hotel"
+    },
+    {
+      "name": "Frottoir",
+      "category": "Hygiène",
+      "kind": "Single",
+      "price": 0,
+      "priceRaw": "",
+      "unitHint": "Pièce",
+      "ingredients": [
+        {
+          "name": "Frottoir",
+          "amount": 1,
+          "unit": "pc",
+          "raw": "1"
+        }
+      ],
+      "department": "hotel"
+    },
+    {
+      "name": "Sidi Ali 33 cl",
+      "category": "Hygiène",
+      "kind": "Single",
+      "price": 0,
+      "priceRaw": "",
+      "unitHint": "Pièce",
+      "ingredients": [
+        {
+          "name": "Sidi Ali 33 cl",
+          "amount": 1,
+          "unit": "pc",
+          "raw": "1"
+        }
+      ],
+      "department": "hotel"
+    },
+    {
+      "name": "Sanicrè",
+      "category": "Hygiène",
+      "kind": "Single",
+      "price": 0,
+      "priceRaw": "",
+      "unitHint": "Pièce",
+      "ingredients": [
+        {
+          "name": "Sanicrè",
+          "amount": 1,
+          "unit": "pc",
+          "raw": "1"
+        }
+      ],
+      "department": "hotel"
+    },
+    {
+      "name": "Raclette",
+      "category": "Hygiène",
+      "kind": "Single",
+      "price": 0,
+      "priceRaw": "",
+      "unitHint": "Pièce",
+      "ingredients": [
+        {
+          "name": "Raclette",
+          "amount": 1,
+          "unit": "pc",
+          "raw": "1"
+        }
+      ],
+      "department": "hotel"
+    },
+    {
+      "name": "Produits de toilette",
+      "category": "Hygiène",
+      "kind": "Single",
+      "price": 0,
+      "priceRaw": "",
+      "unitHint": "Pièce",
+      "ingredients": [
+        {
+          "name": "Produits de toilette",
+          "amount": 1,
+          "unit": "pc",
+          "raw": "1"
+        }
+      ],
+      "department": "hotel"
+    },
+    {
+      "name": "Éponge à vaisselle",
+      "category": "Hygiène",
+      "kind": "Single",
+      "price": 0,
+      "priceRaw": "",
+      "unitHint": "Pièce",
+      "ingredients": [
+        {
+          "name": "Éponge à vaisselle",
+          "amount": 1,
+          "unit": "pc",
+          "raw": "1"
+        }
+      ],
+      "department": "hotel"
+    }
+  ]
+}
