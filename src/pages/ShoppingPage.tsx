@@ -3,6 +3,7 @@ import { Plus, Trash2 } from 'lucide-react';
 import { useAuth } from '../context/AuthContext';
 import { useInventory } from '../context/InventoryContext';
 import { useLanguage } from '../context/LanguageContext';
+import { FilterDropdown } from '../components/FilterDropdown';
 import { PageHeader, EmptyState } from '../components/PageHeader';
 import { groupByCategory } from '../utils/groupByCategory';
 
@@ -22,20 +23,37 @@ export function ShoppingPage() {
   } = useInventory();
   const [tab, setTab] = useState<ShopTab>('catalogue');
   const [search, setSearch] = useState('');
+  const [categoryFilter, setCategoryFilter] = useState('');
   const [amounts, setAmounts] = useState<Record<string, number>>({});
   const [message, setMessage] = useState('');
   const [submitting, setSubmitting] = useState(false);
 
+  const categoryOptions = useMemo(() => {
+    const set = new Set<string>();
+    for (const item of inventory) {
+      const cat = item.category?.trim();
+      if (cat) set.add(cat);
+    }
+    return [...set].sort((a, b) => a.localeCompare(b, undefined, { sensitivity: 'base' }));
+  }, [inventory]);
+
   const filtered = useMemo(() => {
     const q = search.trim().toLowerCase();
-    if (!q) return inventory;
-    return inventory.filter(
-      (item) =>
+    return inventory.filter((item) => {
+      if (
+        categoryFilter &&
+        (item.category || '').trim().toLowerCase() !== categoryFilter.toLowerCase()
+      ) {
+        return false;
+      }
+      if (!q) return true;
+      return (
         item.name.toLowerCase().includes(q) ||
         item.category?.toLowerCase().includes(q) ||
-        item.sku?.toLowerCase().includes(q),
-    );
-  }, [inventory, search]);
+        item.sku?.toLowerCase().includes(q)
+      );
+    });
+  }, [inventory, search, categoryFilter]);
 
   const grouped = useMemo(
     () =>
@@ -125,14 +143,23 @@ export function ShoppingPage() {
       {tab === 'catalogue' ? (
         <section>
           <div className="shopping-catalogue-controls">
-            <label className="field shopping-search">
-              <span>{t('common.search')}</span>
-              <input
-                value={search}
-                onChange={(e) => setSearch(e.target.value)}
-                placeholder={t('common.searchPh')}
+            <div className="shopping-catalogue-filters">
+              <label className="field shopping-search">
+                <span>{t('common.search')}</span>
+                <input
+                  value={search}
+                  onChange={(e) => setSearch(e.target.value)}
+                  placeholder={t('common.searchPh')}
+                />
+              </label>
+              <FilterDropdown
+                label={t('common.category')}
+                options={categoryOptions}
+                value={categoryFilter}
+                onChange={setCategoryFilter}
+                allLabel={t('common.allCategories')}
               />
-            </label>
+            </div>
             <button
               type="button"
               className="btn btn-primary shopping-go-cart"
