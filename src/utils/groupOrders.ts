@@ -14,6 +14,8 @@ export type OrderGroup = {
   createdAt: string;
   requestedBy: string;
   emailUser?: string;
+  /** Raw Airtable Role (from User) for Ordered-by display */
+  roleFromUser?: string;
   courierEmail?: string;
   status: string;
   statusMixed: boolean;
@@ -88,11 +90,16 @@ function toGroup(cluster: Order[]): OrderGroup {
     if (timeMs(order.createdAt) < timeMs(createdAt)) createdAt = order.createdAt;
   }
 
+  const roleFromUser =
+    cluster.map((o) => o.roleFromUser).find((r) => Boolean(r?.trim())) ||
+    undefined;
+
   return {
     id: `grp-${recordIds[0] || first.id}-${cluster.length}`,
     createdAt,
     requestedBy: first.requestedBy,
     emailUser: first.emailUser || String(first.requestedBy || ''),
+    roleFromUser,
     courierEmail: first.courierEmail,
     status: statuses[0] || String(first.status),
     statusMixed: statuses.length > 1,

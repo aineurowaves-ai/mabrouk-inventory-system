@@ -372,6 +372,7 @@ function mapAirtableOrders(records: AirtableRecord[]): Order[] {
       courierEmail: firstValue(r['Courier user email']),
       stockControlEmail: firstValue(r['Stock control user email']),
       emailUser: firstValue(r['Email user']),
+      roleFromUser: firstValue(r['Role (from User)']) || firstValue(r.Role),
       lines: names.map((name, i) => ({
         itemId: productIds[i] || `${r.id}-${i}`,
         name,

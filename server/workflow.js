@@ -386,11 +386,13 @@ export async function addToCart({ goodsId, amount, email, userId }) {
 /** Pre-Cart bulk: set Order from MW = Ordered from WH */
 export async function orderFromWh({ cartIds, email }) {
   if (!Array.isArray(cartIds) || !cartIds.length) throw new Error('cartIds required');
+  // Do NOT set Cart "To order" here — that Softr flag meant "add to next shop
+  // purchase". Restocks go to the Shopping cart (addToShopCart) when WH stock
+  // hits 0 on Accept, not onto Active Orders as Order rows.
   const updates = cartIds.map((id) => ({
     id,
     fields: {
       'Order from MW': ORDER_FROM_MW.ORDERED,
-      'To order': true,
       ...cartStaffFields(email),
     },
   }));
@@ -683,11 +685,16 @@ export async function receiveAllOrders({ orderIds, email, role }) {
   );
 }
 
+/**
+ * Formed shop order (Shopping cart submit only).
+ * Status "New" = Active Orders; "Received" / closed = Order history.
+ * Do not create Order rows for WH restocks — those stay in Shopping cart until submit.
+ */
 function buildShopOrderFields({ goodsId, amount, email, price, name, userId }) {
   const fields = {
     Product: [goodsId],
     Amount: Number(amount) || 1,
-    Status: 'To order',
+    Status: 'New',
     'Email user': email || undefined,
     'Manager email': STAFF_EMAILS.manager,
     'Warehouse user email': STAFF_EMAILS.warehouse,
@@ -712,22 +719,8 @@ export async function createShopOrder({ goodsId, amount, email, role, price, nam
     userId: user?.id,
   });
 
-  // Manager/WH shopping also sets Add to cart? via manager field
-  if (role === 'manager' || role === 'warehouse') {
-    try {
-      await updateRecords(TABLES.All_goods, [
-        {
-          id: goodsId,
-          fields: {
-            'Add to cart (manager)': Number(amount) || 1,
-            ...(user?.id ? { User: [user.id] } : {}),
-          },
-        },
-      ]);
-    } catch {
-      /* optional */
-    }
-  }
+  // Do not write All_goods "Add to cart (manager)" — Softr automations on that
+  // field create extra Order rows and dump unfinished lines onto Active Orders.
 
   const [created] = await createRecords(TABLES.Order, [fields]);
   try {
@@ -762,23 +755,6 @@ export async function createShopOrders({ lines, email, role }) {
       userId: user?.id,
     });
   });
-
-  if (role === 'manager' || role === 'warehouse') {
-    try {
-      await updateRecords(
-        TABLES.All_goods,
-        lines.map((line) => ({
-          id: line.goodsId,
-          fields: {
-            'Add to cart (manager)': Number(line.amount) || 1,
-            ...(user?.id ? { User: [user.id] } : {}),
-          },
-        })),
-      );
-    } catch {
-      /* optional */
-    }
-  }
 
   const created = await createRecords(TABLES.Order, records);
   try {

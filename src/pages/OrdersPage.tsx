@@ -1,15 +1,44 @@
 import { Fragment, useMemo, useState } from 'react';
 import { ChevronDown, ChevronRight } from 'lucide-react';
-import { isActiveShopStatus, isHistoryShopStatus } from '../data/airtableMaps';
+import {
+  AIRTABLE_ROLE_MAP,
+  isActiveShopStatus,
+  isHistoryShopStatus,
+} from '../data/airtableMaps';
 import { useAuth } from '../context/AuthContext';
 import { useInventory } from '../context/InventoryContext';
 import { useLanguage } from '../context/LanguageContext';
 import { ConfirmDialog } from '../components/ConfirmDialog';
 import { PageHeader, EmptyState } from '../components/PageHeader';
-import { StatusBadge, formatOrderDateTime } from '../components/StatusBadge';
+import { formatOrderDateTime, hasMessage } from '../components/StatusBadge';
 import type { MessageKey } from '../i18n/translations';
+import type { RoleId } from '../types';
 import { formatMad } from '../utils/formatMoney';
+import { departmentFromRoleLabel } from '../utils/groupWhRequests';
 import { groupShopOrders, type OrderGroup } from '../utils/groupOrders';
+
+/** Show Kitchen / Manager / Cafe — not the requester email. */
+function orderedByLabel(
+  roleFromUser: string | undefined,
+  t: (key: MessageKey) => string,
+): string {
+  const raw = roleFromUser?.trim();
+  if (!raw) return '—';
+
+  const mapped = (AIRTABLE_ROLE_MAP[raw] ||
+    Object.entries(AIRTABLE_ROLE_MAP).find(([label]) =>
+      raw.toLowerCase().includes(label.toLowerCase()),
+    )?.[1]) as RoleId | undefined;
+  if (mapped) {
+    const roleKey = `role.${mapped}` as MessageKey;
+    if (hasMessage(roleKey)) return t(roleKey);
+  }
+
+  const dept = departmentFromRoleLabel(raw);
+  if (dept) return t(`dept.${dept}` as MessageKey);
+
+  return raw.replace(/\s*user$/i, '').trim() || raw;
+}
 
 type Mode =
   | 'active-internal'
@@ -285,9 +314,7 @@ export function OrdersPage({ mode }: { mode: Mode }) {
                 <th className="orders-col-toggle" aria-hidden />
                 <th>{t('common.orderDate')}</th>
                 <th>{t('common.positions')}</th>
-                <th>{t('common.totalQty')}</th>
                 <th>{t('common.orderedBy')}</th>
-                <th>{t('common.status')}</th>
                 <th>{t('common.price')}</th>
                 <th />
               </tr>
@@ -296,6 +323,7 @@ export function OrdersPage({ mode }: { mode: Mode }) {
               {groups.map((group) => {
                 const open = expandedId === group.id;
                 const correcting = correctingId === group.id;
+                const orderedBy = orderedByLabel(group.roleFromUser, t);
                 return (
                   <Fragment key={group.id}>
                     <tr
@@ -313,14 +341,8 @@ export function OrdersPage({ mode }: { mode: Mode }) {
                         })}
                       </td>
                       <td className="mono">{group.positionCount}</td>
-                      <td className="mono">{group.totalQuantity}</td>
-                      <td>{group.emailUser || group.requestedBy || '—'}</td>
                       <td>
-                        {group.statusMixed ? (
-                          <span className="badge badge-mixed">{t('common.mixedStatus')}</span>
-                        ) : (
-                          <StatusBadge status={group.status} />
-                        )}
+                        <span className="chip orders-dept-chip">{orderedBy}</span>
                       </td>
                       <td>
                         {group.totalPrice > 0 ? formatMad(group.totalPrice) : '—'}
@@ -373,17 +395,21 @@ export function OrdersPage({ mode }: { mode: Mode }) {
                     </tr>
                     {open && (
                       <tr className="orders-detail-row">
-                        <td colSpan={8}>
+                        <td colSpan={6}>
                           <div className="orders-detail-panel">
                             <div className="orders-detail-meta muted">
+                              <span>
+                                {t('common.orderedBy')}:{' '}
+                                <span className="chip orders-dept-chip">{orderedBy}</span>
+                              </span>
+                              <span>
+                                {t('common.positions')}: {group.positionCount}
+                              </span>
                               {group.courierEmail && (
                                 <span>
                                   {t('common.courier')}: {group.courierEmail}
                                 </span>
                               )}
-                              <span>
-                                {t('common.positions')}: {group.positionCount}
-                              </span>
                               {correcting && (
                                 <span className="orders-correct-hint">
                                   {t('common.correctQuantitiesHint')}
@@ -400,7 +426,6 @@ export function OrdersPage({ mode }: { mode: Mode }) {
                                   )}
                                   <th>{t('common.unit')}</th>
                                   <th>{t('common.price')}</th>
-                                  <th>{t('common.status')}</th>
                                 </tr>
                               </thead>
                               <tbody>
@@ -453,9 +478,6 @@ export function OrdersPage({ mode }: { mode: Mode }) {
                                       <td>{line.unit}</td>
                                       <td>
                                         {line.price != null ? formatMad(line.price) : '—'}
-                                      </td>
-                                      <td>
-                                        <StatusBadge status={line.status} />
                                       </td>
                                     </tr>
                                   );

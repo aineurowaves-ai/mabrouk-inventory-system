@@ -118,6 +118,8 @@ export interface Order {
   courierEmail?: string;
   stockControlEmail?: string;
   emailUser?: string;
+  /** Airtable Role (from User) lookup when Order is linked to User */
+  roleFromUser?: string;
   airtableStatus?: string;
 }
 

@@ -65,16 +65,29 @@ export const AIRTABLE_ROLE_LABEL: Record<string, string> = {
   spa: 'Spa user',
 };
 
-/** Keep Softr labels as-is for Order.Status display */
+/**
+ * Shop Order.Status → app model:
+ * - New (active) — formed order on Active Orders
+ * - Received / Not delivered / Deleted — Order history
+ * Legacy Softr "To order" / "Ordered" still count as active New.
+ */
 export function mapOrderStatus(raw: string): string {
   const s = raw.trim();
   if (!s) return 'New';
   const lower = s.toLowerCase();
-  if (lower === 'pending') return 'New';
-  if (lower === 'approved') return 'To order';
-  if (lower === 'shopping' || lower === 'picking' || lower === 'in_transit') return 'Ordered';
-  if (lower === 'completed' || lower === 'delivered') return 'Received';
-  if (lower === 'cancelled') return 'Not delivered';
+  if (lower === 'pending' || lower === 'approved' || lower === 'to order') return 'New';
+  if (
+    lower === 'shopping' ||
+    lower === 'picking' ||
+    lower === 'in_transit' ||
+    lower === 'ordered'
+  ) {
+    return 'New';
+  }
+  if (lower === 'completed' || lower === 'delivered' || lower === 'received') {
+    return 'Received';
+  }
+  if (lower === 'cancelled' || lower === 'not delivered') return 'Not delivered';
   if (lower === 'deleted') return 'Deleted';
   return s;
 }
@@ -83,8 +96,6 @@ export function mapOrderStatus(raw: string): string {
 export function mapOrderStatusToLegacy(raw: string): string {
   const s = mapOrderStatus(raw);
   if (s === 'New') return 'pending';
-  if (s === 'To order') return 'approved';
-  if (s === 'Ordered') return 'shopping';
   if (s === 'Received' || s === 'Delivered') return 'completed';
   if (s === 'Not delivered' || s === 'Deleted') return 'cancelled';
   return 'pending';
